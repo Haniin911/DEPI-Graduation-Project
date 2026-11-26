@@ -76,7 +76,7 @@ Donicci is an e-commerce platform that focuses on selling a variety of stylish a
   - `dotenv`
   - Custom routes: `userRoutes`, `productRoutes`, `categoryRoutes`, `orderRoutes`, `reviewRoutes`, `cartRoutes`, `offerRoutes`, `saleRouter`
   - Middleware: `authenticateToken`, `notFoundHandler`, `errorHandler`
-  
+
 
 ## Installation
 
@@ -89,22 +89,21 @@ Make sure you have the following installed:
 ### Backend Setup
 
 1. **Create a `.env` file** in the backend directory:
-   If you don't already have one, create a file named `.env` in your backend directory. This file will store all the necessary environment variables for your application.
+   This file stores the environment variables for the application. It is listed in `.gitignore` and must never be committed.
 
 2. **Add your environment variables** to the `.env` file:
-   Here's the setup for your Donicci project:
 
    ```env
-   MONGODB_URI=mongodb+srv://Donicci:MERN@cluster0.zctmmxm.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
-   JWT_SECRET=HanenShaban12233
+   MONGODB_URI=<your-mongodb-connection-string>
+   JWT_SECRET=<your-long-random-secret>
    PORT=3000
    ```
 
-   - `MONGODB_URI`: This is the MongoDB connection string used for your database.
-   - `JWT_SECRET`: Your JWT secret key for token generation and authentication.
-   - `PORT`: The port number on which your backend server should run (e.g., 3000).
+   - `MONGODB_URI`: Your MongoDB Atlas connection string (username and password included).
+   - `JWT_SECRET`: A long random string used to sign tokens.
+   - `PORT`: The port the backend runs on (e.g., 3000).
 
-**Important:** Keep the `.env` file private and avoid sharing it publicly or committing it to version control to ensure your sensitive data remains secure. 
+**Important:** Keep the `.env` file private and never commit it to version control.
 
 ### Frontend Setup
 
@@ -139,7 +138,7 @@ Once the application is set up, you can navigate to the following endpoints:
     ├── routes
     ├── controllers
     ├── middlewares
-    ├── .env
+    ├── .env          (not committed)
     ├── index.js
     └── uploads
 
@@ -162,5 +161,3 @@ We welcome contributions to Donicci! If you'd like to contribute, follow these s
 
 ## License
 This project does not currently have a license. If you're interested in using or contributing to this project, please contact the project owner.
-
-
