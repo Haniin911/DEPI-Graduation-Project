@@ -1,5 +1,4 @@
-// index.js
-require('dotenv').config(); 
+require('dotenv').config();
 
 const express = require('express');
 const mongoose = require('mongoose');
@@ -18,7 +17,6 @@ const notFoundHandler = require('./middlewares/notFoundMiddleware');
 const errorHandler = require('./middlewares/errorMiddleware');
 
 const app = express();
-
 const PORT = process.env.PORT || 8080;
 
 // CORS Configuration
@@ -33,6 +31,38 @@ app.use(cors(corsOptions));
 app.use(express.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// MongoDB Connection (cached for serverless)
+let cached = global._mongoose || (global._mongoose = { conn: null, promise: null });
+
+async function connectDB() {
+    if (!process.env.MONGODB_URI) {
+        throw new Error('MONGODB_URI is not defined');
+    }
+    if (cached.conn) return cached.conn;
+    if (!cached.promise) {
+        cached.promise = mongoose
+            .connect(process.env.MONGODB_URI, { bufferCommands: false })
+            .then(m => m);
+    }
+    try {
+        cached.conn = await cached.promise;
+    } catch (err) {
+        cached.promise = null;
+        throw err;
+    }
+    return cached.conn;
+}
+
+// اتأكدي إن الاتصال جاهز قبل أي route
+app.use(async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (err) {
+        next(err);
+    }
+});
+
 // Routes
 app.use('/api', userRoutes);
 app.use('/api', productRoutes);
@@ -46,15 +76,9 @@ app.use(authenticateToken);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-// MongoDB Connection
-if (!process.env.MONGODB_URI) {
-    console.error('MONGODB_URI is not defined in .env');
-    process.exit(1);
+// التشغيل المحلي بس
+if (require.main === module) {
+    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 }
 
-mongoose.connect(process.env.MONGODB_URI)
-    .then(() => {
-        console.log('Connected to MongoDB');
-        app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-    })
-    .catch(err => console.error('MongoDB connection error:', err));
+module.exports = app;
