@@ -1,8 +1,6 @@
 const User = require('../models/user');
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
-// Create a new user (Registration)
 // Create a new user (Registration)
 exports.createUser = async (req, res) => {
     try {
@@ -19,27 +17,22 @@ exports.createUser = async (req, res) => {
             return res.status(400).json({ message: 'البريد الإلكتروني مستخدم بالفعل.' });
         }
 
-        // Hash the password before saving
-        const hashedPassword = await bcrypt.hash(password, 10);
-        console.log('Hashed Password:', hashedPassword); // Debug: Log hashed password
-
-        // Check if the password hash looks correct
-        if (hashedPassword.length !== 60) {
-            return res.status(500).json({ message: 'Error hashing password.' });
-        }
-
-        // Create the user with the hashed password
+        // الباسورد بيتعمله hash تلقائيًا في pre('save') جوه الـ model
         const newUser = await User.create({
             username,
             email,
-            password: hashedPassword, // Store the hashed password
+            password,
         });
 
         // Generate JWT token
-        const token = jwt.sign({ id: newUser._id, role: newUser.role }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        const token = jwt.sign(
+            { id: newUser._id, role: newUser.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
 
         // Return user data and token
-        res.status(201).json({
+        return res.status(201).json({
             user: {
                 userId: newUser._id,
                 username: newUser.username,
@@ -49,21 +42,11 @@ exports.createUser = async (req, res) => {
             },
             token,
         });
-
-        // Fetch the newly created user from the database
-        const createdUser = await User.findById(newUser._id);
-        console.log('Stored Hashed Password in DB:', createdUser.password);
-        const isMatch = await bcrypt.compare(password, hashedPassword);
-        console.log('Password Match Right After Creation:', isMatch);
-        if (!isMatch) {
-            return res.status(500).json({ message: 'Error comparing passwords right after creation.' });
-        }
     } catch (error) {
         console.error('Error during user registration:', error);
-        res.status(500).json({ message: 'Internal server error.' });
+        return res.status(500).json({ message: 'Internal server error.' });
     }
 };
-
 
 // Login User
 exports.loginUser = async (req, res) => {
@@ -81,30 +64,23 @@ exports.loginUser = async (req, res) => {
             return res.status(400).json({ message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' });
         }
 
-        // Debugging: Check if the plain password is correct
-        console.log('Plain Password:', password);
-        console.log('Hashed Password from DB:', user.password);
-        console.log('Plain Password Length:', password.length);
-        console.log('Hashed Password Length:', user.password.length);
-
-        // Strip any potential leading or trailing spaces from the plain password
-        const trimmedPassword = password.trim();
-
-        // Compare passwords using bcrypt
-        const isMatch = await bcrypt.compare(trimmedPassword, user.password);
-        console.log('Password Match:', isMatch);
-
+        // Compare passwords (comparePassword معرّفة في الـ model)
+        const isMatch = await user.comparePassword(password);
         if (!isMatch) {
             return res.status(400).json({ message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' });
         }
 
         // Generate JWT token
-        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        const token = jwt.sign(
+            { id: user._id, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
 
         // Return user data and token
-        res.json({
+        return res.json({
             user: {
-                userId: user._id, // Use MongoDB _id
+                userId: user._id,
                 username: user.username,
                 email: user.email,
                 role: user.role,
@@ -114,15 +90,14 @@ exports.loginUser = async (req, res) => {
         });
     } catch (error) {
         console.error('Error during user login:', error);
-        res.status(500).json({ message: 'Internal server error.' });
+        return res.status(500).json({ message: 'Internal server error.' });
     }
 };
-
 
 // Get All Users (Admin Only)
 exports.getAllUsers = async (req, res) => {
     try {
-        const users = await User.find(); // Fetch all users from the database
+        const users = await User.find().select('-password');
         res.status(200).json(users);
     } catch (error) {
         console.error('Error fetching users:', error);
@@ -133,15 +108,17 @@ exports.getAllUsers = async (req, res) => {
 // Update a user
 exports.updateUser = async (req, res) => {
     const { id } = req.params;
-    const updatedData = req.body;
+    // الباسورد بيتغير من updatePassword بس (findByIdAndUpdate مش بيعمل hash)
+    // والـ role مينفعش يتغير من هنا
+    const { password, role, ...updatedData } = req.body;
     try {
-        const user = await User.findByIdAndUpdate(id, updatedData, { new: true });
+        const user = await User.findByIdAndUpdate(id, updatedData, { new: true }).select('-password');
         if (!user) {
-            return res.status(404).json({ message: "User not found" });
+            return res.status(404).json({ message: 'User not found' });
         }
         res.status(200).json(user);
     } catch (error) {
-        res.status(500).json({ message: "Server error" });
+        res.status(500).json({ message: 'Server error' });
     }
 };
 
@@ -164,7 +141,7 @@ exports.getUser = async (req, res) => {
             return res.status(403).json({ message: 'Forbidden: You do not have access to this user.' });
         }
 
-        const user = await User.findById(userId); // Corrected to find by MongoDB _id
+        const user = await User.findById(userId).select('-password');
         if (!user) return res.status(404).json({ message: 'User not found' });
 
         res.status(200).json(user);
@@ -204,13 +181,13 @@ exports.updatePassword = async (req, res) => {
         }
 
         // Compare the old password
-        const isMatch = await bcrypt.compare(oldPassword, user.password); // Corrected bcrypt comparison
+        const isMatch = await user.comparePassword(oldPassword);
         if (!isMatch) {
             return res.status(400).json({ message: 'Old password is incorrect' });
         }
 
-        // Hash the new password before saving
-        user.password = await bcrypt.hash(newPassword, 10); // Ensure new password is hashed
+        // الـ hash بيتعمل تلقائيًا في pre('save') جوه الـ model
+        user.password = newPassword;
         await user.save();
 
         res.json({ message: 'Password updated successfully' });

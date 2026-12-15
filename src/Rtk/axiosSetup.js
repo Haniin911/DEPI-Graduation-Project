@@ -1,8 +1,11 @@
 import axios from 'axios';
 import store from './Store';
 import { logout } from './Slices/Auth';
+import { BASE_URL } from '../config';
+// لو الملف في src/components أو src/Pages
 
-axios.defaults.baseURL = 'http://localhost:8080'; 
+import { API_URL } from '../config';
+axios.defaults.baseURL = BASE_URL;
 axios.interceptors.request.use(
     (config) => {
         const state = store.getState();
