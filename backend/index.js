@@ -12,7 +12,6 @@ const orderRoutes = require('./routes/orderRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const offerRoutes = require('./routes/offerRoutes');
-const authenticateToken = require('./middlewares/authMiddleware');
 const notFoundHandler = require('./middlewares/notFoundMiddleware');
 const errorHandler = require('./middlewares/errorMiddleware');
 
@@ -30,6 +29,9 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// Public health check (بدون اتصال بالداتابيز، عشان تعرفي إن السيرفر شغال)
+app.get('/', (req, res) => res.json({ status: 'ok' }));
 
 // MongoDB Connection (cached for serverless)
 let cached = global._mongoose || (global._mongoose = { conn: null, promise: null });
@@ -72,7 +74,6 @@ app.use('/api', reviewRoutes);
 app.use('/api', cartRoutes);
 app.use('/api', offerRoutes);
 
-app.use(authenticateToken);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
