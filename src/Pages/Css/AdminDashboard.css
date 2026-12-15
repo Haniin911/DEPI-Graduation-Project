@@ -1,99 +1,102 @@
-/* src/Css/AdminDashboard.css */
-
-.admin-dashboard {
-    display: flex;
-    height: 100vh;
-    font-family: Arial, sans-serif;
+/* ===== Account forms ===== */
+.account-sidebar-link {
+  display: block;
+  text-decoration: none;
 }
 
-.admin-dashboard .sidebar {
-    width: 250px;
-    background-color: #2c3e50;
-    color: #ecf0f1;
-    padding: 20px;
+.account-sidebar-link:hover {
+  color: var(--acc-primary);
 }
 
-.admin-dashboard .sidebar h2 {
-    text-align: center;
-    margin-bottom: 30px;
+.account-loading {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--acc-muted);
 }
 
-.admin-dashboard .sidebar nav ul {
-    list-style-type: none;
-    padding: 0;
+.account-form {
+  max-width: 520px;
 }
 
-.admin-dashboard .sidebar nav ul li {
-    margin: 20px 0;
+.account-field {
+  margin-bottom: 1.1rem;
 }
 
-.admin-dashboard .sidebar nav ul li a {
-    color: #ecf0f1;
-    text-decoration: none;
-    font-size: 18px;
+.account-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--acc-text);
 }
 
-.admin-dashboard .sidebar nav ul li a.active {
-    font-weight: bold;
-    border-left: 4px solid #2980b9;
-    padding-left: 10px;
+.account-required {
+  color: #dc2626;
 }
 
-.admin-dashboard .main-content {
-    flex: 1;
-    padding: 20px;
-    background-color: #ecf0f1;
-    overflow-y: auto;
+.account-input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--acc-border);
+  border-radius: 10px;
+  background: var(--acc-bg);
+  color: var(--acc-text);
+  font-size: 0.95rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.form-group {
-    margin-bottom: 15px;
+.account-input:focus {
+  outline: none;
+  border-color: var(--acc-primary);
+  box-shadow: 0 0 0 3px var(--acc-primary-soft);
 }
 
-.form-group label {
-    display: block;
-    margin-bottom: 5px;
+.account-input:disabled {
+  background: #f9fafb;
+  color: var(--acc-muted);
+  cursor: not-allowed;
 }
 
-.form-group input, .form-group select, .form-group textarea {
-    width: 100%;
-    padding: 8px;
-    box-sizing: border-box;
+.account-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--acc-muted);
 }
 
-button {
-    padding: 10px 15px;
-    background-color: #2980b9;
-    color: #fff;
-    border: none;
-    cursor: pointer;
+.account-divider {
+  margin: 1.5rem 0;
+  border: 0;
+  border-top: 1px solid var(--acc-border);
 }
 
-button:hover {
-    background-color: #3498db;
+.account-section-title {
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
 }
 
-.admin-dashboard table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 20px;
-    background-color: #fff;
+.account-btn {
+  padding: 0.7rem 1.6rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--acc-primary);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s, opacity 0.2s;
 }
 
-th, td {
-    padding: 12px;
-    text-align: left;
-    width: 30px;
+.account-btn:hover:not(:disabled) {
+  background: #4338ca;
 }
 
-.action-buttons button {
-    margin: 0 5px;
+.account-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
-.delete {
-    background-color: red;
-    color: white;
-}
-th{
-    background-color: #9b66aa;
+.account-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

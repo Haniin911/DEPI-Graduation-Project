@@ -1,96 +1,81 @@
-import React, { useState, useEffect } from 'react';
-import './Css/Register.css';
+// Register.js
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { Spinner } from 'react-bootstrap';
+import Swal from 'sweetalert2';
 import { registerUser } from '../Rtk/Slices/Auth';
-import { Spinner, Alert } from 'react-bootstrap';
-import Swal from 'sweetalert2'; // Import SweetAlert2
+import './Css/Register.css';
 
-const Register = () => {
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LENGTH = 8;
+const DUPLICATE_EMAIL_MSG = 'البريد الإلكتروني مستخدم بالفعل';
+
+const validate = ({ username, email, password }) => {
+    const errors = {};
+    if (!username.trim()) errors.username = 'اسم المستخدم مطلوب';
+    if (!EMAIL_REGEX.test(email.trim())) errors.email = 'البريد الإلكتروني غير صالح';
+    if (password.length < MIN_PASSWORD_LENGTH) {
+        errors.password = `كلمة المرور يجب أن تكون ${MIN_PASSWORD_LENGTH} أحرف على الأقل`;
+    }
+    return errors;
+};
+
+export default function Register() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    const [formData, setFormData] = useState({
-        username: "",
-        email: "",
-        password: ""
-    });
+    const { loading } = useSelector((state) => state.auth);
+
+    const [formData, setFormData] = useState({ username: '', email: '', password: '' });
+    const [formErrors, setFormErrors] = useState({});
 
     const { username, email, password } = formData;
-    const { user, token, loading, error } = useSelector((state) => state.auth);
-    
+
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        const { name, value } = e.target;
+        setFormData((prev) => ({ ...prev, [name]: value }));
+        setFormErrors((prev) => (prev[name] ? { ...prev, [name]: undefined } : prev));
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        if (hasErrors()) {
-            console.log(error);
-        } else {
-            dispatch(registerUser({ username, email, password }))
-                .unwrap()
-                .catch((err) => {
-                    // Check if the error message contains duplicated email information
-                    if (err.message.includes('البريد الإلكتروني مستخدم بالفعل')) {
-                        // Show a SweetAlert for duplicated email
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'خطأ',
-                            text: 'البريد الإلكتروني مستخدم بالفعل. الرجاء اختيار بريد إلكتروني آخر.',
-                        });
-                    } else {
-                        // Handle other errors
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'خطأ',
-                            text: 'حدث خطأ أثناء التسجيل. الرجاء المحاولة مرة أخرى لاحقًا.',
-                        });
-                    }
-                });
-        }
-    };
+        if (loading) return;
 
-    // Validate form inputs
-    const hasErrors = () => {
-        const errors = {};
-        if (!username) {
-            errors.username = "اسم المستخدم مطلوب";
-        }
-        // Simple email regex for validation
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
-            errors.email = "البريد الإلكتروني غير صالح";
-        }
-        if (password.length < 8) {
-            errors.password = "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
-        }
-        setError(errors);
-        return Object.keys(errors).length > 0;
-    };
+        const errors = validate(formData);
+        setFormErrors(errors);
+        if (Object.keys(errors).length > 0) return;
 
-    // Local state for form errors
-    const [formErrors, setError] = useState({});
-
-    useEffect(() => {
-        if (token) {
-            // SweetAlert to confirm registration
+        try {
+            await dispatch(
+                registerUser({ username: username.trim(), email: email.trim(), password })
+            ).unwrap();
+        } catch (err) {
+            const message = typeof err === 'string' ? err : err?.message || '';
             Swal.fire({
-                icon: 'success',
-                title: 'نجاح',
-                text: 'تم تسجيلك بنجاح! يمكنك الآن تسجيل الدخول إلى حسابك.',
-                confirmButtonText: 'متابعة'
-            }).then(() => {
-                navigate('/Account'); // Navigate to the account page after confirming
+                icon: 'error',
+                title: 'خطأ',
+                text: message.includes(DUPLICATE_EMAIL_MSG)
+                    ? 'البريد الإلكتروني مستخدم بالفعل. الرجاء اختيار بريد إلكتروني آخر.'
+                    : 'حدث خطأ أثناء التسجيل. الرجاء المحاولة مرة أخرى لاحقًا.',
             });
+            return;
         }
-    }, [token, navigate]);
+
+        // وصلنا هنا يبقى التسجيل نجح فعلًا
+        await Swal.fire({
+            icon: 'success',
+            title: 'نجاح',
+            text: 'تم تسجيلك بنجاح!',
+            confirmButtonText: 'متابعة',
+        });
+        navigate('/Account');
+    };
 
     return (
         <div className="container form-container">
             <div className="form-box">
                 <h3>تسجيل جديد</h3>
                 <form onSubmit={handleSubmit} noValidate>
-                    {/* Username Field */}
                     <div className="mb-3">
                         <label htmlFor="username" className="form-label">
                             اسم المستخدم <span className="text-danger">*</span>
@@ -100,18 +85,15 @@ const Register = () => {
                             className={`form-control ${formErrors.username ? 'is-invalid' : ''}`}
                             id="username"
                             name="username"
-                            required
                             value={username}
                             onChange={handleChange}
+                            autoComplete="username"
                         />
                         {formErrors.username && (
-                            <div className="invalid-feedback">
-                                {formErrors.username}
-                            </div>
+                            <div className="invalid-feedback">{formErrors.username}</div>
                         )}
                     </div>
 
-                    {/* Email Field */}
                     <div className="mb-3">
                         <label htmlFor="email" className="form-label">
                             البريد الإلكتروني <span className="text-danger">*</span>
@@ -121,18 +103,15 @@ const Register = () => {
                             className={`form-control ${formErrors.email ? 'is-invalid' : ''}`}
                             id="email"
                             name="email"
-                            required
                             value={email}
                             onChange={handleChange}
+                            autoComplete="email"
                         />
                         {formErrors.email && (
-                            <div className="invalid-feedback">
-                                {formErrors.email}
-                            </div>
+                            <div className="invalid-feedback">{formErrors.email}</div>
                         )}
                     </div>
 
-                    {/* Password Field */}
                     <div className="mb-3">
                         <label htmlFor="password" className="form-label">
                             كلمة المرور <span className="text-danger">*</span>
@@ -142,26 +121,15 @@ const Register = () => {
                             className={`form-control ${formErrors.password ? 'is-invalid' : ''}`}
                             id="password"
                             name="password"
-                            required
                             value={password}
                             onChange={handleChange}
                             autoComplete="new-password"
                         />
                         {formErrors.password && (
-                            <div className="invalid-feedback">
-                                {formErrors.password}
-                            </div>
+                            <div className="invalid-feedback">{formErrors.password}</div>
                         )}
                     </div>
 
-                    {/* Server Error */}
-                    {error && error.message && (
-                        <div className="alert alert-danger" role="alert">
-                            {error.message}
-                        </div>
-                    )}
-
-                    {/* Submit Button */}
                     <button type="submit" className="btn btn-primary w-100" disabled={loading}>
                         {loading ? (
                             <>
@@ -179,12 +147,11 @@ const Register = () => {
                         )}
                     </button>
 
-                    {/* Link to Login Page */}
-                    <Link to="/Login" className="text-center d-block mt-3">لديك حساب؟ تسجيل الدخول</Link>
+                    <Link to="/Login" className="text-center d-block mt-3">
+                        لديك حساب؟ تسجيل الدخول
+                    </Link>
                 </form>
             </div>
         </div>
     );
-};
-
-export default Register;
+}

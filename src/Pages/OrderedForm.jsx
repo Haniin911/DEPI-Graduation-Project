@@ -1,103 +1,106 @@
-import React, { useState, useEffect } from 'react';
+// OrderedForm.js
+import React, { useEffect, useState } from 'react';
 import { Container, Row, Col, Form, Button } from 'react-bootstrap';
 import { useSelector, useDispatch } from 'react-redux';
-import { clearCart } from '../Rtk/Slices/CartSlice';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Swal from 'sweetalert2';
-import { useNavigate } from 'react-router-dom'; // Import useNavigate for navigation
+import { clearCart } from '../Rtk/Slices/CartSlice';
+import { API_URL } from '../config';
 import './Css/OrderedForm.css';
+
+const SHIPPING_COST = 40;
+const FREE_SHIPPING_FROM = 350;
+const PHONE_REGEX = /^\d{11}$/;
+
+// نفس منطق CartSlice: بيدعم price أو currentPrice
+const getPrice = (item) => Number(item.price ?? item.currentPrice ?? 0);
 
 export default function OrderedForm() {
   const dispatch = useDispatch();
-  const navigate = useNavigate(); // Initialize useNavigate hook
+  const navigate = useNavigate();
+
+  const cartItems = useSelector((state) => state.cart.cartItems);
+  const total = useSelector((state) => state.cart.total);
+  const user = useSelector((state) => state.auth.user);
+
   const [formData, setFormData] = useState({
     name: '',
     address: '',
     phone: '',
-    email: '', // Add email field to formData
+    email: '',
     notes: '',
     paymentMethod: 'cashOnDelivery',
   });
-  const [loading, setLoading] = useState(false);  // Loading state for the button
-  const [error, setError] = useState(null);  // Error handling state
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const cartItems = useSelector(state => state.cart.cartItems); // Get cart items from Redux
-  const total = useSelector(state => state.cart.total); // Total price of items
-  const shipping = 40; // Assuming constant shipping value for now
-  const totalWithShipping = total < 350 ? total + shipping : total;
-  const user = useSelector(state => state.auth.user); // Get user data from Redux
+  const shipping = total >= FREE_SHIPPING_FROM ? 0 : SHIPPING_COST;
+  const totalWithShipping = total + shipping;
 
-  // Pre-fill form data with user info
+  // تعبئة البيانات تلقائياً من بيانات المستخدم
   useEffect(() => {
-    if (user) {
-      setFormData(prevData => ({
-        ...prevData,
-        name: user.username || '',
-        address: user.address || '',
-        phone: user.contact || '',
-        email: user.email || '', // Pre-fill email if available
-      }));
-    }
+    if (!user) return;
+    setFormData((prev) => ({
+      ...prev,
+      name: user.username || '',
+      address: user.address || '',
+      phone: user.contact || '',
+      email: user.email || '',
+    }));
   }, [user]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
-
-  // Regular expression for phone number validation
-  const phoneRegex = /^\d{11}$/;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true); // Set loading to true when submitting
+    if (loading) return;
+    setError('');
 
-    // Validate phone number
-    if (!phoneRegex.test(formData.phone)) {
+    if (!PHONE_REGEX.test(formData.phone)) {
       Swal.fire({
         icon: 'error',
         title: 'رقم هاتف غير صالح',
         text: 'رقم الهاتف يجب أن يكون مكونًا من 11 رقمًا فقط.',
       });
-      setLoading(false); // Stop loading on validation error
-      return; // Stop further processing
+      return;
     }
 
     try {
-      const response = await axios.post('http://localhost:8080/api/orders', {
-        user: user ? user.id : null, // Use user ID from Redux state
+      setLoading(true);
+      await axios.post(`${API_URL}/orders`, {
+        user: user?.id ?? user?._id ?? null,
         name: formData.name,
         address: formData.address,
         phone: formData.phone,
-        email: formData.email, // Include email in the request
+        email: formData.email,
         notes: formData.notes,
         paymentMethod: formData.paymentMethod,
-        products: cartItems.map(item => ({
+        products: cartItems.map((item) => ({
           product: item.id,
-          name: item.name, 
-          quantity: item.quantity
+          name: item.name,
+          quantity: item.quantity,
         })),
         totalAmount: totalWithShipping,
-        shipping: 40,
+        shipping,
       });
 
-      console.log('Order created successfully:', response.data);
       dispatch(clearCart());
-      Swal.fire({
+      await Swal.fire({
         icon: 'success',
-        title: 'Order Confirmed!',
-        text: 'Your order has been successfully placed.',
-        confirmButtonText: 'OK',
-      }).then(() => {
-        // Navigate to the order page after SweetAlert confirmation
-        navigate('/account/orders');  // Replace '/order' with the actual order page route
+        title: 'تم تأكيد الطلب!',
+        text: 'تم استلام طلبك بنجاح.',
+        confirmButtonText: 'حسناً',
       });
-
-    } catch (error) {
-      console.error('Error creating order:', error);
-      setError(error.response?.data?.error || 'An error occurred'); // Capture specific error message
+      navigate('/account/orders');
+    } catch (err) {
+      console.error('Error creating order:', err);
+      setError(err.response?.data?.error || 'حدث خطأ أثناء إرسال الطلب. حاول مرة أخرى.');
     } finally {
-      setLoading(false); // Set loading to false after submission
+      setLoading(false);
     }
   };
 
@@ -120,7 +123,7 @@ export default function OrderedForm() {
               </Form.Group>
 
               <Form.Group className="mb-3" controlId="address">
-                <Form.Label>العنوان بالتفصيل</Form.Label>
+                <Form.Label>العنوان بالتفصيل *</Form.Label>
                 <Form.Control
                   type="text"
                   required
@@ -138,7 +141,7 @@ export default function OrderedForm() {
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  pattern="\d{11}" // Ensures the input is 11 digits
+                  pattern="\d{11}"
                   title="رقم الهاتف يجب أن يكون مكونًا من 11 رقمًا فقط."
                 />
               </Form.Group>
@@ -177,10 +180,19 @@ export default function OrderedForm() {
                 className="my-3"
               />
 
-              <Button type="submit" variant="primary" className="w-100" disabled={loading}>
+              <Button
+                type="submit"
+                variant="primary"
+                className="w-100"
+                disabled={loading || cartItems.length === 0}
+              >
                 {loading ? 'جاري تأكيد الطلب...' : 'اتمام الطلب'}
               </Button>
-              {error && <p className="text-danger mt-3">{error}</p>}
+
+              {cartItems.length === 0 && (
+                <p className="text-muted mt-3 mb-0">السلة فارغة، أضف منتجات أولاً.</p>
+              )}
+              {error && <p className="text-danger mt-3 mb-0">{error}</p>}
             </Form>
           </div>
         </Col>
@@ -191,9 +203,10 @@ export default function OrderedForm() {
             {cartItems.map((item) => (
               <div key={item.id} className="bottom-space">
                 <p>{item.name} × {item.quantity}</p>
-                <p className="total-font-bold">{item.price * item.quantity} جنيه</p>
+                <p className="total-font-bold">{getPrice(item) * item.quantity} جنيه</p>
               </div>
             ))}
+
             <div className="bottom-space">
               <p>المجموع بدون الشحن</p>
               <p className="total-font-bold">{total} جنيه</p>
@@ -201,7 +214,7 @@ export default function OrderedForm() {
 
             <div className="bottom-space">
               <p>الشحن</p>
-              <p>40.00 جنيه</p>
+              <p>{shipping === 0 ? 'مجاني' : `${shipping.toFixed(2)} جنيه`}</p>
             </div>
 
             <div className="bottom-space">

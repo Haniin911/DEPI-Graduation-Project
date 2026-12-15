@@ -18,9 +18,20 @@ const errorHandler = require('./middlewares/errorMiddleware');
 const app = express();
 const PORT = process.env.PORT || 8080;
 
-// CORS Configuration
+// CORS Configuration (يقبل أكتر من origin مفصولين بفاصلة في CLIENT_URL)
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:3000')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
 const corsOptions = {
-    origin: process.env.CLIENT_URL || 'http://localhost:3000',
+    origin: (origin, callback) => {
+        // الطلبات من غير origin (Postman, curl, server-to-server) مسموحة
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+        return callback(null, false);
+    },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
@@ -44,7 +55,7 @@ async function connectDB() {
     if (!cached.promise) {
         cached.promise = mongoose
             .connect(process.env.MONGODB_URI, { bufferCommands: false })
-            .then(m => m);
+            .then((m) => m);
     }
     try {
         cached.conn = await cached.promise;

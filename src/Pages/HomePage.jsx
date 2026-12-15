@@ -1,54 +1,93 @@
+// HomePage.js
 import React, { useState, useEffect } from 'react';
-import './Css/HomePage.css'; // Ensure the path is correct
+import './Css/HomePage.css';
 import { Col, Container, Row } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import SocksCard from '../components/SocksCard';
 import axios from 'axios';
+import { API_URL, getImageUrl } from '../config';
+
+// أرقام الأقسام (غيّريها هنا بس لو اتغيرت في الباك)
+const MEN_CATEGORY = 1;
+const WOMEN_CATEGORY = 3;
+
+const socks = [
+  { id: 1, title: 'شرابات انكل حريمي', imgSrc: '/images/Ankel.jpeg', to: '/category/3' },
+  { id: 2, title: 'شرابات طويلة رجالي', imgSrc: '/images/Men.jpeg', to: '/category/1' },
+  { id: 3, title: 'شرابات اطفالي', imgSrc: '/images/children.jpeg', to: '/category/10' },
+  { id: 4, title: 'شرابات طويلة حريمي', imgSrc: '/images/tallwomen.jpeg', to: '/category/4' },
+  { id: 5, title: 'العروض', imgSrc: '/images/offers.jpeg', to: '/Offers' },
+];
+
+// بيدعم لو الرد array مباشرة أو جوه products/data
+const extractList = (data) =>
+  Array.isArray(data) ? data : data?.products || data?.data || [];
 
 const HomePage = () => {
-  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api';
-
-  const socks = [
-    { id: 1, title: 'شرابات انكل حريمي', imgSrc: '/images/Ankel.jpeg', price: 50, to: "/category/3" },
-    { id: 2, title: 'شرابات طويلة رجالي', imgSrc: '/images/Men.jpeg', price: 60, to: "/category/1" },
-    { id: 3, title: 'شرابات اطفالي', imgSrc: '/images/children.jpeg', price: 30, to: "/category/10" },
-    { id: 4, title: 'شرابات طويلة حريمي', imgSrc: '/images/tallwomen.jpeg', price: 55, to: "/category/4" },
-    { id: 5, title: 'العروض', imgSrc: '/images/offers.jpeg', price: 40, to: "/Offers" },
-  ];
-
-  const [products, setProducts] = useState([]);
-  const [wproducts, setwProducts] = useState([]);
-  const [error, setError] = useState(null);
-  const [werror, setwError] = useState(null);
+  const [menProducts, setMenProducts] = useState([]);
+  const [womenProducts, setWomenProducts] = useState([]);
+  const [menError, setMenError] = useState(null);
+  const [womenError, setWomenError] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchProducts = async () => {
-      try {
-        const [response1, response3] = await Promise.all([
-          axios.get(`${API_BASE_URL}/products/category/1`),
-          axios.get(`${API_BASE_URL}/products/category/3`)
-        ]);
-        setProducts(response1.data);
-        setwProducts(response3.data);
-      } catch (err) {
-        console.error('Error fetching products:', err);
-        setError('Failed to load products.');
-        setwError('Failed to load women\'s products.');
+      setLoading(true);
+
+      // allSettled: لو قسم فشل، التاني يفضل يظهر
+      const [men, women] = await Promise.allSettled([
+        axios.get(`${API_URL}/products/category/${MEN_CATEGORY}`, { signal: controller.signal }),
+        axios.get(`${API_URL}/products/category/${WOMEN_CATEGORY}`, { signal: controller.signal }),
+      ]);
+
+      if (controller.signal.aborted) return;
+
+      if (men.status === 'fulfilled') {
+        setMenProducts(extractList(men.value.data));
+        setMenError(null);
+      } else {
+        console.error('Error fetching men products:', men.reason);
+        setMenError('حدث خطأ أثناء تحميل منتجات الرجالي.');
       }
+
+      if (women.status === 'fulfilled') {
+        setWomenProducts(extractList(women.value.data));
+        setWomenError(null);
+      } else {
+        console.error('Error fetching women products:', women.reason);
+        setWomenError('حدث خطأ أثناء تحميل منتجات الحريمي.');
+      }
+
+      setLoading(false);
     };
 
     fetchProducts();
-  }, [API_BASE_URL]);
+    return () => controller.abort();
+  }, []);
+
+  const renderProducts = (list) =>
+    list.map((sock) => (
+      <SocksCard
+        key={sock._id}
+        id={sock._id}
+        image={getImageUrl(sock.image)}
+        name={sock.name}
+        deletedPrice={sock.deletedPrice}
+        currentPrice={sock.price}
+      />
+    ));
 
   return (
     <section className="home-page">
       <div className="container-fluid">
         <Row>
           <Col lg={6} md={12} className="image-container">
-            <img src='/images/SosksRight.jpeg' alt="عرض الشرابات اليمنى" className="img-fluid animated-image-left" />
+            <img src="/images/SosksRight.jpeg" alt="عرض الشرابات اليمنى" className="img-fluid animated-image-left" />
           </Col>
           <Col lg={6} md={12} className="image-container">
-            <img src='/images/SocksLeft.jpeg' alt="عرض الشرابات اليسرى" className="img-fluid animated-image-right" />
+            <img src="/images/SocksLeft.jpeg" alt="عرض الشرابات اليسرى" className="img-fluid animated-image-right" />
           </Col>
           <div className="centered-box">
             <p>جواربنا المميزة مصنوعة من مواد عالية الجودة توفر أقصى درجات الراحة والمتانة.</p>
@@ -68,7 +107,7 @@ const HomePage = () => {
                 <img src={item.imgSrc} alt={item.title} />
               </div>
               <h5>{item.title}</h5>
-              <Link to={item.to} className='More'>
+              <Link to={item.to} className="More">
                 المزيد↖
               </Link>
             </Col>
@@ -76,50 +115,27 @@ const HomePage = () => {
         </Row>
       </Container>
 
-
-      <Container fluid className='mt-3'>
-        <h1 className='head'>
-          <span className='highlight'>رجالي !!</span>
-          <Link className='more-btn' to="/category/2">
+      <Container fluid className="mt-3">
+        <h1 className="head">
+          <span className="highlight">رجالي !!</span>
+          <Link className="more-btn" to="/category/2">
             عرض المزيد
           </Link>
         </h1>
-        {error && <p className="error-message">{error}</p>}
-        <Row id="product-list">
-          {products.map((sock) => (
-            <SocksCard
-              key={sock._id}
-              id={sock._id}
-              image={sock.image}
-              name={sock.name}
-              deletedPrice={sock.deletedPrice}
-              currentPrice={sock.price}
-            />
-          ))}
-        </Row>
+        {loading && <p className="text-center">جاري التحميل...</p>}
+        {menError && <p className="error-message">{menError}</p>}
+        <Row id="men-product-list">{renderProducts(menProducts)}</Row>
       </Container>
 
-      <Container fluid className='mt-3'>
-        <h1 className='head'>
-          <span className='highlight'>حريمي!!</span>
-          <Link className='more-btn' to="/category/3">
+      <Container fluid className="mt-3">
+        <h1 className="head">
+          <span className="highlight">حريمي!!</span>
+          <Link className="more-btn" to="/category/3">
             عرض المزيد
           </Link>
         </h1>
-        {werror && <p className="error-message">{werror}</p>}
-        <Row id="product-list">
-          {wproducts.map((sock) => (
-            <SocksCard
-              key={sock._id}
-              id={sock._id}
-              image={sock.image}
-              name={sock.name}
-              deletedPrice={sock.deletedPrice}
-              currentPrice={sock.price}
-            />
-          ))}
-        </Row>
-
+        {womenError && <p className="error-message">{womenError}</p>}
+        <Row id="women-product-list">{renderProducts(womenProducts)}</Row>
       </Container>
     </section>
   );

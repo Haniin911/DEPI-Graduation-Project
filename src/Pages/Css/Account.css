@@ -1,43 +1,197 @@
+/* Css/Account.css */
+.account-page {
+  --acc-primary: var(--primary, #4f46e5);
+  --acc-primary-soft: var(--primary-soft, #eef2ff);
+  --acc-text: var(--text, #1f2937);
+  --acc-muted: var(--muted, #6b7280);
+  --acc-border: var(--border, #e5e7eb);
+  --acc-bg: var(--surface, #ffffff);
+  --acc-radius: 14px;
+  color: var(--acc-text);
+}
 
-body {
-    direction: rtl;
-    background-color: #f8f9fa;
-    font-family: Arial, sans-serif;
+/* Sidebar */
+.account-sidebar,
+.account-content {
+  background: var(--acc-bg);
+  border: 1px solid var(--acc-border);
+  border-radius: var(--acc-radius);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
-.sidebar {
-    background-color: white;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
-    min-height: 50vh;
+
+.account-sidebar {
+  padding: 1.5rem 1rem;
+  position: sticky;
+  top: 1rem;
 }
-.content {
-    background-color: white;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+
+.account-user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.5rem 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--acc-border);
 }
-.sidebar a {
-    color: #333;
-    font-weight: bold;
-    display: block;
-    padding: 10px 0;
-    text-decoration: none;
+
+.account-avatar {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--acc-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.2rem;
+  display: grid;
+  place-items: center;
 }
-.sidebar a:hover {
-    color: #6c63ff;
+
+.account-user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
-.sidebar a.active {
-    color: #6c63ff;
+
+.account-username {
+  font-size: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.content a {
-    color: #6c63ff;
-    text-decoration: none;
+
+.account-role {
+  font-size: 0.8rem;
+  color: var(--acc-muted);
 }
-.content a:hover {
-    text-decoration: underline;
+
+.account-sidebar-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--acc-muted);
+  margin: 0 0.5rem 0.75rem;
 }
-.user-welcome {
-    margin-bottom: 20px;
-    font-size: 1.2em;
+
+.account-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.account-nav-link {
+  display: block;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--acc-text);
+  font-size: 0.95rem;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.account-nav-link:hover {
+  background: var(--acc-primary-soft);
+  color: var(--acc-primary);
+}
+
+.account-nav-link.active {
+  background: var(--acc-primary-soft);
+  color: var(--acc-primary);
+  font-weight: 600;
+}
+
+.account-logout {
+  margin-top: 0.5rem;
+  color: #dc2626;
+}
+
+.account-logout:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Content */
+.account-content {
+  padding: 2rem;
+}
+
+.account-welcome {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.account-subtext {
+  color: var(--acc-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+
+.account-link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--acc-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.account-description {
+  line-height: 1.9;
+  color: var(--acc-muted);
+  margin-bottom: 1.75rem;
+}
+
+.account-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+}
+
+.account-card {
+  display: block;
+  padding: 1.25rem;
+  border: 1px solid var(--acc-border);
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.account-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--acc-primary);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.12);
+}
+
+.account-card h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--acc-primary);
+  margin-bottom: 0.4rem;
+}
+
+.account-card p {
+  font-size: 0.88rem;
+  color: var(--acc-muted);
+  margin: 0;
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+  .account-sidebar {
+    position: static;
+  }
+  .account-content {
+    padding: 1.25rem;
+  }
+  .account-welcome {
+    font-size: 1.35rem;
+  }
 }

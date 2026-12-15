@@ -1,9 +1,11 @@
+// src/Rtk/Slices/Auth.js
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
-import { clearCart, loadCart } from './CartSlice'; // Import clearCart action
+import { loadCart } from './CartSlice';
+import { BASE_URL } from '../../config';
 
-// Axios configuration
-axios.defaults.baseURL = 'http://localhost:8080'; // Ensure the API endpoint is correct
+// الرابط بييجي من REACT_APP_API_URL (من غير /api)
+axios.defaults.baseURL = BASE_URL;
 
 // Initial state
 const initialState = {
@@ -12,6 +14,10 @@ const initialState = {
     loading: false,
     error: null,
 };
+
+// Helper: يرجّع رسالة الخطأ سواء كانت string أو object
+const getErrorMessage = (payload, fallback) =>
+    typeof payload === 'string' ? payload : payload?.message || fallback;
 
 // Define registerUser action
 export const registerUser = createAsyncThunk(
@@ -32,20 +38,20 @@ export const loginUser = createAsyncThunk(
     async (credentials, { rejectWithValue, dispatch }) => {
         try {
             const response = await axios.post('/api/login', credentials);
-            console.log('Login response:', response.data); // Log the response
-            const { token, user, cart } = response.data; // Assuming cart comes from the response
+            const { token, user, cart } = response.data;
 
             // Save token to localStorage
             localStorage.setItem('token', token);
 
-            // Dispatch loadCart action
-            dispatch(loadCart(cart)); // Load the user's cart after login
+            // Load the user's cart after login
+            dispatch(loadCart(cart));
 
-            return { token, user }; // Return token and user info
+            return { token, user };
         } catch (error) {
-            console.error('Login error:', error); // Log the full error
-            // Provide a more descriptive error message
-            return rejectWithValue(error.response?.data?.message || 'Login failed. Please try again.');
+            console.error('Login error:', error);
+            return rejectWithValue(
+                error.response?.data?.message || 'Login failed. Please try again.'
+            );
         }
     }
 );
@@ -74,6 +80,7 @@ const authSlice = createSlice({
     initialState,
     reducers: {
         // Logout action to clear user and token
+        // (السلة بتتفضى تلقائياً من CartSlice لأنه بيسمع على 'auth/logout')
         logout(state) {
             state.user = null;
             state.token = null;
@@ -90,11 +97,11 @@ const authSlice = createSlice({
             state.loading = false;
             state.user = action.payload.user;
             state.token = action.payload.token;
-            localStorage.setItem('token', action.payload.token); // Save token to localStorage
+            localStorage.setItem('token', action.payload.token);
         });
         builder.addCase(registerUser.rejected, (state, action) => {
             state.loading = false;
-            state.error = action.payload?.message || 'Registration failed'; // Safe access
+            state.error = getErrorMessage(action.payload, 'Registration failed');
         });
 
         // loginUser
@@ -106,11 +113,11 @@ const authSlice = createSlice({
             state.loading = false;
             state.user = action.payload.user;
             state.token = action.payload.token;
-            localStorage.setItem('token', action.payload.token); // Save token to localStorage
+            localStorage.setItem('token', action.payload.token);
         });
         builder.addCase(loginUser.rejected, (state, action) => {
             state.loading = false;
-            state.error = action.payload?.message || 'Login failed'; // Safe access
+            state.error = getErrorMessage(action.payload, 'Login failed');
         });
 
         // fetchUser
@@ -124,7 +131,7 @@ const authSlice = createSlice({
         });
         builder.addCase(fetchUser.rejected, (state, action) => {
             state.loading = false;
-            state.error = action.payload?.message || 'Failed to fetch user'; // Safe access
+            state.error = getErrorMessage(action.payload, 'Failed to fetch user');
         });
     },
 });
