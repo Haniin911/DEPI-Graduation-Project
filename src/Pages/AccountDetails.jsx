@@ -10,8 +10,8 @@ import Swal from 'sweetalert2';
 import { fetchUser, logout } from '../Rtk/Slices/Auth';
 import AccountSidebar from '../components/AccountSidebar';
 import './Css/Account.css';
+import { API_URL } from '../config';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
 const SWAL_COLOR = '#7209b7';
 
 // Regular expression for password validation
