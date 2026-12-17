@@ -5,7 +5,7 @@ const authenticateToken = require('../middlewares/authMiddleware');
 const authorizeRoles = require('../middlewares/authorizeRoles');
 // Images stay in memory and go to Cloudinary (see productController),
 // nothing is written to disk because Vercel's file system is read-only.
-const upload = require('../middlewares/upload');
+const upload = require('../middlewares/uploads');
 
 // Public routes - no token required
 router.get('/products/category/:categoryNumber', productController.getProductsByCategory);

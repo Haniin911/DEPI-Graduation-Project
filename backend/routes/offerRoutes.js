@@ -3,7 +3,7 @@ const router = express.Router();
 const offerController = require('../controllers/offerController');
 // Images stay in memory and go to Cloudinary (see offerController),
 // nothing is written to disk because Vercel's file system is read-only.
-const upload = require('../middlewares/upload');
+const upload = require('../middlewares/uploads');
 
 // Routes
 router.post('/offers', upload.single('image'), offerController.createOffer);
