@@ -1,47 +1,196 @@
-.sales-container {
-    margin: 20px;
-    font-family: 'Arial', sans-serif;
-    direction: rtl;
+/* components/css/sales.css */
+.sales-page {
+  color: var(--ink, #2b2140);
 }
 
-.summary {
-    background-color: #eef;
-    padding: 20px;
-    border-radius: 8px;
+.sales-title {
+  margin-bottom: 1.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px dashed #eadcff;
+  font-size: clamp(2rem, 4vw, 2.8rem);
 }
 
+/* ===== Stats ===== */
+.sales-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2.25rem;
+}
+
+.sales-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem 1.5rem;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-left: 6px solid var(--accent, var(--pink, #ff5d8f));
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(114, 9, 183, 0.12);
+}
+
+.sales-stat.pink { --accent: var(--pink, #ff5d8f); }
+.sales-stat.blue { --accent: var(--blue, #4cc9f0); }
+.sales-stat.mint { --accent: var(--mint, #06d6a0); }
+
+.sales-stat-label {
+  color: #7a6b93;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sales-stat strong {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.1;
+}
+
+/* ===== Order cards ===== */
 .sales-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
 }
 
 .sale-card {
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    background-color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(114, 9, 183, 0.12);
+  transition: box-shadow 0.3s;
 }
 
-.sale-card .card-header {
-    background-color: #f7f7f7;
-    border-bottom: 1px solid #ddd;
-    padding: 15px;
-    border-radius: 8px 8px 0 0;
+.sale-card:hover {
+  box-shadow: 0 16px 40px rgba(255, 93, 143, 0.25);
 }
 
-.sale-card .card-body {
-    padding: 15px;
+.sale-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 2px dashed #eadcff;
 }
 
-.pp {
-    margin-bottom: 10px;
-    font-size: 14px;
-    color: #555;
+.sale-id {
+  margin: 0;
+  font-size: 1.25rem;
 }
 
-.head{
-    font-family: 'Cairo',sans-serif;
-    font-size: 24px;
-    text-align: center;
+.sale-date {
+  color: #7a6b93;
+  font-size: 0.88rem;
+}
+
+.sale-total {
+  color: var(--purple, #7209b7);
+  font-size: 1.15rem;
+  white-space: nowrap;
+}
+
+.sale-details {
+  margin: 0 0 1rem;
+}
+
+.sale-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+}
+
+.sale-details dt {
+  flex: none;
+  color: #7a6b93;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sale-details dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.sale-products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  flex-grow: 1;
+  align-content: flex-start;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sale-products li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: #f3e8ff;
+  font-size: 0.92rem;
+}
+
+.sale-products li em {
+  color: var(--purple, #7209b7);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.sale-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.8rem;
+  border-top: 2px dashed #eadcff;
+  color: #5b4b78;
+  font-size: 0.9rem;
+}
+
+/* ===== States ===== */
+.sales-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 0;
+  color: #5b4b78;
+  font-weight: 500;
+}
+
+.sales-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #f0e6ff;
+  border-top-color: var(--pink, #ff5d8f);
+  border-radius: 50%;
+  animation: salesSpin 0.8s linear infinite;
+}
+
+@keyframes salesSpin {
+  to { transform: rotate(360deg); }
+}
+
+.sales-page .error-message {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.sales-empty {
+  padding: 1.5rem 0;
+  color: #5b4b78;
+  text-align: center;
 }

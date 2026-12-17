@@ -1,102 +1,99 @@
 // Account.js
 import React from 'react';
 import { Container, Row, Col } from 'react-bootstrap';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { motion } from 'framer-motion';
+import { FaBoxOpen, FaMapMarkerAlt, FaUserCog } from 'react-icons/fa';
 import { logout } from '../Rtk/Slices/Auth';
+import AccountSidebar from '../components/AccountSidebar';
 import './Css/Account.css';
 
-const menuItems = [
-  { to: '/account/orders', label: 'الطلبات' },
-  { to: '/account/address', label: 'العنوان' },
-  { to: '/account/AccountDetails', label: 'تفاصيل الحساب' },
+const CARDS = [
+    {
+        to: '/account/orders',
+        title: 'Orders',
+        text: 'Track your orders and purchase history.',
+        icon: <FaBoxOpen />,
+        tone: 'pink',
+    },
+    {
+        to: '/account/address',
+        title: 'Addresses',
+        text: 'Manage your shipping and billing addresses.',
+        icon: <FaMapMarkerAlt />,
+        tone: 'blue',
+    },
+    {
+        to: '/account/AccountDetails',
+        title: 'Account Details',
+        text: 'Edit your info and password.',
+        icon: <FaUserCog />,
+        tone: 'mint',
+    },
 ];
 
 export default function Account() {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const user = useSelector((state) => state.auth.user);
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const user = useSelector((state) => state.auth.user);
 
-  const username = user?.username || 'User';
-  const initial = username.charAt(0).toUpperCase();
+    const username = user?.username || 'User';
 
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate('/login', { replace: true });
-  };
+    const handleLogout = () => {
+        dispatch(logout());
+        navigate('/login', { replace: true });
+    };
 
-  return (
-    <Container className="account-page my-5">
-      <Row className="g-4">
-        {/* Sidebar */}
-        <Col lg={3} md={4}>
-          <aside className="account-sidebar">
-            <div className="account-user">
-              <div className="account-avatar" aria-hidden="true">{initial}</div>
-              <div className="account-user-text">
-                <strong className="account-username">{username}</strong>
-                <span className="account-role">حسابي</span>
-              </div>
-            </div>
+    return (
+        <Container className="account-page my-5">
+            <Row className="g-4">
+                <Col lg={3} md={4}>
+                    <AccountSidebar user={user} onLogout={handleLogout} />
+                </Col>
 
-            <h2 className="account-sidebar-title">لوحة التحكم</h2>
+                <Col lg={9} md={8}>
+                    <motion.section
+                        className="account-content"
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: 'spring', stiffness: 110, damping: 14 }}
+                    >
+                        <h1 className="account-welcome">
+                            <span className="gradient-text">Hi, {username}!</span>{' '}
+                            <span className="account-wave" aria-hidden="true">👋</span>
+                        </h1>
+                        <p className="account-subtext">
+                            Not {username}?{' '}
+                            <button type="button" className="account-link-btn" onClick={handleLogout}>
+                                Log out
+                            </button>
+                        </p>
 
-            <nav className="account-nav" aria-label="قائمة الحساب">
-              {menuItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `account-nav-link${isActive ? ' active' : ''}`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-              <button
-                type="button"
-                className="account-nav-link account-logout"
-                onClick={handleLogout}
-              >
-                تسجيل الخروج
-              </button>
-            </nav>
-          </aside>
-        </Col>
+                        <p className="account-description">
+                            From your account dashboard you can view your recent orders, manage your
+                            shipping and billing addresses, and edit your password and account details.
+                        </p>
 
-        {/* Content */}
-        <Col lg={9} md={8}>
-          <section className="account-content">
-            <h1 className="account-welcome">مرحبًا {username} 👋</h1>
-            <p className="account-subtext">
-              لست {username}؟{' '}
-              <button type="button" className="account-link-btn" onClick={handleLogout}>
-                تسجيل الخروج
-              </button>
-            </p>
-
-            <p className="account-description">
-              من خلال لوحة تحكم حسابك، يمكنك استعراض أحدث الطلبات، وإدارة عناوين
-              الشحن والفواتير، وتعديل كلمة المرور وتفاصيل حسابك.
-            </p>
-
-            <div className="account-cards">
-              <Link to="/account/orders" className="account-card">
-                <h3>الطلبات</h3>
-                <p>تابعي حالة طلباتك وسجل مشترياتك.</p>
-              </Link>
-              <Link to="/account/address" className="account-card">
-                <h3>العناوين</h3>
-                <p>إدارة عناوين الشحن والفواتير.</p>
-              </Link>
-              <Link to="/account/AccountDetails" className="account-card">
-                <h3>تفاصيل الحساب</h3>
-                <p>تعديل بياناتك وكلمة المرور.</p>
-              </Link>
-            </div>
-          </section>
-        </Col>
-      </Row>
-    </Container>
-  );
+                        <div className="account-cards">
+                            {CARDS.map(({ to, title, text, icon, tone }, i) => (
+                                <motion.div
+                                    key={to}
+                                    initial={{ opacity: 0, y: 24 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.2 + i * 0.1, type: 'spring', stiffness: 120, damping: 14 }}
+                                >
+                                    <Link to={to} className={`account-card ${tone}`}>
+                                        <span className="account-card-icon">{icon}</span>
+                                        <h3>{title}</h3>
+                                        <p>{text}</p>
+                                    </Link>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </motion.section>
+                </Col>
+            </Row>
+        </Container>
+    );
 }

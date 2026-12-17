@@ -1,35 +1,289 @@
+/* css/Footer.css */
+
 .footer {
-  background-color: #f8f9fa;
-  padding: 8px 0;
-  font-family: 'Cairo', sans-serif;
+  position: relative;
+  margin-top: 90px;
+  padding: 3rem 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  background: linear-gradient(180deg, #7209b7 0%, #4a0a7a 55%, #2b2140 100%);
 }
 
+/* الموجة: لونها نفس لون بداية الفوتر عشان تطلع منه */
+.footer-wave {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  display: block;
+  width: 100%;
+  height: 80px;
+  fill: #7209b7;
+}
+
+/* إيموجي عايمة */
+.footer-floaters {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.floater {
+  position: absolute;
+  font-size: 2rem;
+  opacity: 0.35;
+  animation: floatY 6s ease-in-out infinite;
+}
+
+.f1 { top: 8%;  left: 4%;  animation-delay: 0s; }
+.f2 { top: 55%; left: 22%; animation-delay: -1.5s; font-size: 1.5rem; }
+.f3 { top: 12%; left: 48%; animation-delay: -3s; }
+.f4 { top: 60%; left: 68%; animation-delay: -4.5s; font-size: 1.6rem; }
+.f5 { top: 10%; right: 6%; animation-delay: -2s; font-size: 2.4rem; }
+.f6 { bottom: 18%; right: 3%; animation-delay: -5s; }
+
+@keyframes floatY {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(-18px) rotate(8deg); }
+}
+
+.footer-body {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 1.5rem;
+}
+
+.footer-col {
+  margin-bottom: 1.5rem;
+}
+
+.footer p {
+  line-height: 1.7;
+}
+
+/* العناوين */
+.footer h4 {
+  position: relative;
+  margin-bottom: 1.2rem;
+  padding-bottom: 0.6rem;
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.footer h4::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--pink, #ff5d8f), var(--yellow, #ffd166));
+}
+
+/* لوجو الفوتر */
+.footer-logo {
+  letter-spacing: 3px;
+  font-size: 1.9rem !important;
+}
+
+.footer .logo-letter {
+  display: inline-block;
+  transition: transform 0.35s cubic-bezier(.34, 1.56, .64, 1);
+  transition-delay: calc(var(--i) * 40ms);
+}
+
+.footer .footer-col:hover .logo-letter {
+  transform: translateY(-6px) rotate(-6deg);
+}
+
+/* القوايم */
 .footer ul {
+  margin: 0;
+  padding: 0;
   list-style: none;
-  padding: 0px;
-}
-.footer  h4{
-  font-size: 30px;
-  color: #ac0eb5;
-}
-.footer li{
-  margin-bottom: 10px;
-  color: #666;
-}
-.footer-bottom {
-  text-align: center;
-  padding: 10px 0;
-  background-color: #e9ecef;
-  font-size: 16px;
-  color: #666;
 }
 
+.footer li {
+  position: relative;
+  margin-bottom: 0.7rem;
+  padding-inline-start: 1.4rem;
+  color: rgba(255, 255, 255, 0.82);
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(.34, 1.56, .64, 1), color 0.2s;
+}
+
+.footer li::before {
+  content: '✦';
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--dot, var(--pink, #ff5d8f));
+  transition: transform 0.4s;
+}
+
+.footer li:nth-child(4n + 1) { --dot: var(--pink, #ff5d8f); }
+.footer li:nth-child(4n + 2) { --dot: var(--yellow, #ffd166); }
+.footer li:nth-child(4n + 3) { --dot: var(--mint, #06d6a0); }
+.footer li:nth-child(4n + 4) { --dot: var(--blue, #4cc9f0); }
+
+.footer li:hover {
+  color: #fff;
+  transform: translateX(8px);
+}
+
+.footer li:hover::before {
+  transform: rotate(180deg) scale(1.3);
+}
+
+/* الإيميل */
+.footer-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #fff;
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.footer-mail:hover {
+  color: var(--yellow, #ffd166);
+  transform: translateX(4px);
+}
+
+.footer-mail-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--yellow, #ffd166), #ff9f1c);
+  color: var(--ink, #2b2140);
+  transition: transform 0.4s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.footer-mail:hover .footer-mail-icon {
+  transform: rotate(-15deg) scale(1.15);
+}
+
+/* السوشيال */
+.socials {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--sc);
+  color: #fff;
+  font-size: 1.15rem;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  transition: transform 0.35s cubic-bezier(.34, 1.56, .64, 1), box-shadow 0.25s;
+}
+
+.social-fb { --sc: #4267b2; }
+.social-ig { --sc: linear-gradient(45deg, #ffd166, #ff5d8f, #7209b7); }
+
+.social:hover {
+  color: #fff;
+  transform: translateY(-6px) rotate(-10deg) scale(1.12);
+  box-shadow: 0 14px 26px rgba(255, 93, 143, 0.45);
+}
+
+/* الشريط السفلي */
+.footer-bottom {
+  position: relative;
+  z-index: 1;
+  padding: 0.9rem 4rem;
+  border-top: 2px dashed rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.18);
+  text-align: center;
+}
+
+.footer-bottom p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.beat {
+  margin: 0 0.2rem;
+  color: var(--pink, #ff5d8f);
+  animation: beat 1.3s ease-in-out infinite;
+}
+
+@keyframes beat {
+  0%, 40%, 100% { transform: scale(1); }
+  20% { transform: scale(1.35); }
+  60% { transform: scale(1.2); }
+}
+
+/* زرار الرجوع لفوق */
+.to-top {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--pink, #ff5d8f), #ff9f1c);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.to-top:hover {
+  transform: translateY(-5px) scale(1.12);
+}
+
+.to-top svg {
+  animation: nudgeUp 1.6s ease-in-out infinite;
+}
+
+@keyframes nudgeUp {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-3px); }
+}
+
+/* ================= Responsive ================= */
 @media (max-width: 768px) {
   .footer {
     text-align: center;
   }
 
-  .footer ul {
-    padding-left: 0;
+  .footer h4::after {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .footer li {
+    padding-inline-start: 0;
+  }
+
+  .footer li::before {
+    display: none;
+  }
+
+  .footer-mail,
+  .socials {
+    justify-content: center;
+  }
+
+  .footer-bottom {
+    padding: 0.9rem 4rem 0.9rem 1rem;
+    font-size: 0.9rem;
+  }
+
+  .f2, .f4 {
+    display: none;
   }
 }

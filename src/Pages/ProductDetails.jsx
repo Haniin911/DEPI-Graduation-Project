@@ -1,20 +1,33 @@
 // ProductDetails.js
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Container, Row, Col, Button, Spinner, Alert } from 'react-bootstrap';
-import { FaStar } from 'react-icons/fa';
+import { Container, Row, Col } from 'react-bootstrap';
+import {
+    FaStar,
+    FaMedal,
+    FaTruck,
+    FaExchangeAlt,
+    FaShoppingCart,
+    FaCheck,
+    FaArrowLeft,
+} from 'react-icons/fa';
+import { motion } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import axios from 'axios';
 import ShoeCard from '../components/ShoeCard';
+import { Reveal } from '../components/MotionKit';
 import { addProduct } from '../Rtk/Slices/CartSlice';
 import { API_URL, getImageUrl } from '../config';
 import './Css/ProductDetails.css';
 
-const STAR_ACTIVE = '#ffc107';
-const STAR_INACTIVE = '#e4e5e9';
-
 const extractList = (data) =>
     Array.isArray(data) ? data : data?.products || data?.data || [];
+
+const FEATURES = [
+    { icon: <FaMedal />, label: 'High quality', tone: 'pink' },
+    { icon: <FaTruck />, label: 'Fast shipping', tone: 'blue' },
+    { icon: <FaExchangeAlt />, label: 'Easy exchange', tone: 'mint' },
+];
 
 export default function ProductDetails() {
     const dispatch = useDispatch();
@@ -25,7 +38,11 @@ export default function ProductDetails() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
+    const [added, setAdded] = useState(false);
+    const addedTimer = useRef(null);
+
     const [customerRating, setCustomerRating] = useState(0);
+    const [hoverRating, setHoverRating] = useState(0);
     const [submittingRating, setSubmittingRating] = useState(false);
     const [ratingSubmitted, setRatingSubmitted] = useState(false);
     const [ratingError, setRatingError] = useState('');
@@ -38,7 +55,7 @@ export default function ProductDetails() {
         [id]
     );
 
-    // جلب المنتج
+    // Fetch the product
     useEffect(() => {
         const controller = new AbortController();
 
@@ -48,14 +65,16 @@ export default function ProductDetails() {
                 setError('');
                 setProduct(null);
                 setRelatedProducts([]);
+                setAdded(false);
                 setCustomerRating(0);
+                setHoverRating(0);
                 setRatingSubmitted(false);
                 setRatingError('');
                 setProduct(await fetchProduct(controller.signal));
             } catch (err) {
                 if (axios.isCancel(err)) return;
                 console.error('Error fetching product:', err);
-                setError('حدث خطأ أثناء تحميل تفاصيل المنتج.');
+                setError('Something went wrong while loading the product details.');
             } finally {
                 setLoading(false);
             }
@@ -65,7 +84,7 @@ export default function ProductDetails() {
         return () => controller.abort();
     }, [fetchProduct]);
 
-    // جلب المنتجات المشابهة (من غير ما يوقف الصفحة لو فشل)
+    // Fetch related products (a failure here never blocks the page)
     const category = product?.category;
     useEffect(() => {
         if (!category) return;
@@ -77,7 +96,7 @@ export default function ProductDetails() {
                     `${API_URL}/products/category/${category}`,
                     { signal: controller.signal }
                 );
-                // استبعاد المنتج الحالي من المشابهة
+                // Exclude the current product from the related list
                 setRelatedProducts(extractList(data).filter((p) => p._id !== id));
             } catch (err) {
                 if (axios.isCancel(err)) return;
@@ -90,6 +109,9 @@ export default function ProductDetails() {
         return () => controller.abort();
     }, [category, id]);
 
+    // Clear the "Added" timer on unmount
+    useEffect(() => () => clearTimeout(addedTimer.current), []);
+
     const handleAddToCart = () => {
         if (!product) return;
         dispatch(
@@ -100,6 +122,9 @@ export default function ProductDetails() {
                 image: product.image,
             })
         );
+        setAdded(true);
+        clearTimeout(addedTimer.current);
+        addedTimer.current = setTimeout(() => setAdded(false), 1800);
     };
 
     const submitRating = async () => {
@@ -119,150 +144,197 @@ export default function ProductDetails() {
         } catch (err) {
             console.error('Error submitting rating:', err.response?.data || err);
             setRatingSubmitted(false);
-            setRatingError(err.response?.data?.error || 'تعذر إرسال التقييم. حاول مرة أخرى.');
+            setRatingError(err.response?.data?.error || 'Could not submit your rating. Please try again.');
         } finally {
             setSubmittingRating(false);
         }
     };
 
+    /* ===== Loading / error / not found ===== */
     if (loading) {
         return (
-            <Container className="mt-5 text-center">
-                <Spinner animation="border" role="status">
-                    <span className="visually-hidden">جاري التحميل...</span>
-                </Spinner>
+            <Container className="pd-page">
+                <div className="pd-state" role="status">
+                    <span className="pd-state-emoji" aria-hidden="true">🧦</span>
+                    <p>Loading product...</p>
+                </div>
             </Container>
         );
     }
 
     if (error) {
         return (
-            <Container className="mt-5">
-                <Alert variant="danger">{error}</Alert>
-                <Link to="/" className="btn btn-primary">الرجوع للرئيسية</Link>
+            <Container className="pd-page">
+                <div className="pd-state state-box state-error" role="alert">
+                    <span className="pd-state-emoji" aria-hidden="true">😬</span>
+                    <p>{error}</p>
+                    <Link to="/" className="pd-btn">Back to home</Link>
+                </div>
             </Container>
         );
     }
 
     if (!product) {
         return (
-            <Container className="mt-5">
-                <Alert variant="warning">المنتج غير موجود.</Alert>
-                <Link to="/" className="btn btn-primary">الرجوع للرئيسية</Link>
+            <Container className="pd-page">
+                <div className="pd-state state-box state-empty">
+                    <span className="pd-state-emoji" aria-hidden="true">🔍</span>
+                    <p>Product not found.</p>
+                    <Link to="/" className="pd-btn">Back to home</Link>
+                </div>
             </Container>
         );
     }
 
+    const rating = Number(product.rating) || 0;
+    const discount =
+        product.deletedPrice > product.price
+            ? Math.round((1 - product.price / product.deletedPrice) * 100)
+            : 0;
+    const activeRating = hoverRating || customerRating;
+
     return (
-        <Container fluid className="mt-3 det">
-            <Row className="text-center desc h-100 g-2">
-                <Col xs={12} md={6}>
-                    <div className="img-container">
-                        <img
-                            src={getImageUrl(product.image)}
-                            alt={product.name}
-                            className="img-fluid"
-                        />
+        <section className="pd-page">
+            <Container fluid className="px-3 px-md-4">
+                <Link to="/category/all" className="pd-back">
+                    <FaArrowLeft /> Back to shopping
+                </Link>
+
+                {/* ===== Main: image + info ===== */}
+                <Row className="g-4 align-items-center pd-main">
+                    <Col xs={12} md={6}>
+                        <motion.div
+                            className="pd-image-card"
+                            initial={{ opacity: 0, scale: 0.9, rotate: -3 }}
+                            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                            transition={{ type: 'spring', stiffness: 90, damping: 12 }}
+                        >
+                            <div className="pd-blob pd-blob-1" />
+                            <div className="pd-blob pd-blob-2" />
+                            {discount > 0 && <span className="pd-discount">-{discount}%</span>}
+                            <img src={getImageUrl(product.image)} alt={product.name} />
+                        </motion.div>
+                    </Col>
+
+                    <Col xs={12} md={6}>
+                        <Reveal>
+                            <div className="pd-info">
+                                <h1 className="pd-name">{product.name}</h1>
+
+                                <div className="pd-rating" aria-label={`Rated ${rating} out of 5`}>
+                                    {Array.from({ length: 5 }, (_, index) => (
+                                        <FaStar
+                                            key={index}
+                                            className={index < Math.round(rating) ? 'star on' : 'star'}
+                                        />
+                                    ))}
+                                    {rating > 0 && <span className="pd-rating-num">{rating.toFixed(1)}</span>}
+                                </div>
+
+                                <p className="pd-price">
+                                    <span className="pd-price-now">EGP {product.price}</span>
+                                    {product.deletedPrice && (
+                                        <del className="pd-price-old">EGP {product.deletedPrice}</del>
+                                    )}
+                                </p>
+
+                                <button
+                                    type="button"
+                                    className={`pd-cart-btn ${added ? 'added' : ''}`}
+                                    onClick={handleAddToCart}
+                                >
+                                    {added ? (
+                                        <><FaCheck /> Added to cart!</>
+                                    ) : (
+                                        <><FaShoppingCart /> Add to cart</>
+                                    )}
+                                </button>
+
+                                <Row className="g-3 mt-2">
+                                    {FEATURES.map(({ icon, label, tone }) => (
+                                        <Col xs={4} key={label}>
+                                            <div className={`pd-feature ${tone}`}>
+                                                <span className="pd-feature-icon">{icon}</span>
+                                                <h3>{label}</h3>
+                                            </div>
+                                        </Col>
+                                    ))}
+                                </Row>
+                            </div>
+                        </Reveal>
+                    </Col>
+                </Row>
+
+                {/* ===== Description ===== */}
+                <Reveal>
+                    <div className="pd-section">
+                        <h2 className="pd-section-title"><span>Description</span></h2>
+                        <p className="pd-description">
+                            {product.description || 'No description available for this product yet.'}
+                        </p>
                     </div>
-                </Col>
+                </Reveal>
 
-                <Col xs={12} md={6} className="detail">
-                    <h1 className="mb-5">{product.name}</h1>
-                    <p style={{ fontSize: 30 }} className="mb-3">
-                        {product.price} جنيها{' '}
-                        {product.deletedPrice && <del>{product.deletedPrice} جنيها</del>}
-                    </p>
+                {/* ===== Rate the product ===== */}
+                <Reveal>
+                    <div className="pd-section">
+                        <h2 className="pd-section-title"><span>Rate this product!</span></h2>
 
-                    <Row className="text-center cart">
-                        <Col>
-                            <Button className="car-btn w-100" onClick={handleAddToCart}>
-                                اضافة لعربة التسوق
-                            </Button>
-                        </Col>
-                    </Row>
+                        <div className="pd-rate" onMouseLeave={() => setHoverRating(0)}>
+                            {Array.from({ length: 5 }, (_, index) => (
+                                <button
+                                    key={index}
+                                    type="button"
+                                    className={`pd-rate-star ${index < activeRating ? 'on' : ''}`}
+                                    aria-label={`Rate ${index + 1} out of 5`}
+                                    onMouseEnter={() => setHoverRating(index + 1)}
+                                    onClick={() => setCustomerRating(index + 1)}
+                                >
+                                    <FaStar />
+                                </button>
+                            ))}
+                        </div>
 
-                    <div className="m-2">
-                        {Array.from({ length: 5 }, (_, index) => (
-                            <FaStar
-                                key={index}
-                                color={index < Math.round(product.rating || 0) ? STAR_ACTIVE : STAR_INACTIVE}
-                            />
-                        ))}
+                        <button
+                            type="button"
+                            className="pd-btn mt-3"
+                            onClick={submitRating}
+                            disabled={!customerRating || submittingRating}
+                        >
+                            {submittingRating ? 'Sending...' : 'Send rating'}
+                        </button>
+
+                        {ratingSubmitted && (
+                            <p className="pd-msg pd-msg-ok">Thank you! Your rating was submitted successfully. 🎉</p>
+                        )}
+                        {ratingError && <p className="pd-msg pd-msg-err">{ratingError}</p>}
                     </div>
+                </Reveal>
 
-                    <Row className="text-center d-flex justify-content-center align-items-center g-3">
-                        <Col xs={6} md={4}>
-                            <div className="card-detail">
-                                <i className="fa-solid fa-medal" />
-                                <h3>جودة عالية</h3>
-                            </div>
-                        </Col>
-                        <Col xs={6} md={4}>
-                            <div className="card-detail">
-                                <i className="fa-solid fa-truck-fast" />
-                                <h3>شحن سريع</h3>
-                            </div>
-                        </Col>
-                        <Col xs={6} md={4}>
-                            <div className="card-detail">
-                                <i className="fa-solid fa-share-from-square" />
-                                <h3>استبدال سهل</h3>
-                            </div>
-                        </Col>
-                    </Row>
-                </Col>
-            </Row>
+                {/* ===== Related products ===== */}
+                <Reveal>
+                    <div className="pd-section pd-related">
+                        <h2 className="pd-section-title"><span>You may also like</span></h2>
 
-            <div className="description text-end mt-4">
-                <h2>الوصف</h2>
-                <hr />
-                <p>{product.description}</p>
-            </div>
-
-            <div className="customer-review text-end mt-4">
-                <h2>تقييمك للمنتج!</h2>
-                <hr />
-                <div className="rate">
-                    {Array.from({ length: 5 }, (_, index) => (
-                        <FaStar
-                            key={index}
-                            color={index < customerRating ? STAR_ACTIVE : STAR_INACTIVE}
-                            onClick={() => setCustomerRating(index + 1)}
-                            style={{ cursor: 'pointer' }}
-                        />
-                    ))}
-                </div>
-                <Button
-                    className="mt-3"
-                    onClick={submitRating}
-                    disabled={!customerRating || submittingRating}
-                >
-                    {submittingRating ? 'جاري الإرسال...' : 'ارسال التقييم'}
-                </Button>
-                {ratingSubmitted && <p className="mt-2 text-success">تم إرسال تقييمك بنجاح!</p>}
-                {ratingError && <p className="text-danger mt-2">{ratingError}</p>}
-            </div>
-
-            <div className="related text-end mt-4">
-                <h2>العناصر المشابهة</h2>
-                <hr />
-                {relatedProducts.length > 0 ? (
-                    <Row className="g-4" id="product-list">
-                        {relatedProducts.map((item) => (
-                            <ShoeCard
-                                key={item._id}
-                                id={item._id}
-                                image={getImageUrl(item.image)}
-                                name={item.name}
-                                deletedPrice={item.deletedPrice}
-                                currentPrice={item.price}
-                            />
-                        ))}
-                    </Row>
-                ) : (
-                    <p>لا توجد عناصر مشابهة.</p>
-                )}
-            </div>
-        </Container>
+                        {relatedProducts.length > 0 ? (
+                            <Row className="g-4" id="product-list">
+                                {relatedProducts.map((item) => (
+                                    <ShoeCard
+                                        key={item._id}
+                                        id={item._id}
+                                        image={getImageUrl(item.image)}
+                                        name={item.name}
+                                        deletedPrice={item.deletedPrice}
+                                        currentPrice={item.price}
+                                    />
+                                ))}
+                            </Row>
+                        ) : (
+                            <p className="pd-muted">No related products yet.</p>
+                        )}
+                    </div>
+                </Reveal>
+            </Container>
+        </section>
     );
 }

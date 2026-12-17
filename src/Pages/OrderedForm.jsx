@@ -7,13 +7,14 @@ import axios from 'axios';
 import Swal from 'sweetalert2';
 import { clearCart } from '../Rtk/Slices/CartSlice';
 import { API_URL } from '../config';
+import { Reveal } from '../components/MotionKit';
 import './Css/OrderedForm.css';
 
 const SHIPPING_COST = 40;
 const FREE_SHIPPING_FROM = 350;
 const PHONE_REGEX = /^\d{11}$/;
 
-// نفس منطق CartSlice: بيدعم price أو currentPrice
+// Same logic as CartSlice: supports price or currentPrice
 const getPrice = (item) => Number(item.price ?? item.currentPrice ?? 0);
 
 export default function OrderedForm() {
@@ -37,8 +38,10 @@ export default function OrderedForm() {
 
   const shipping = total >= FREE_SHIPPING_FROM ? 0 : SHIPPING_COST;
   const totalWithShipping = total + shipping;
+  const remainingForFree = Math.max(FREE_SHIPPING_FROM - total, 0);
+  const progress = Math.min((total / FREE_SHIPPING_FROM) * 100, 100);
 
-  // تعبئة البيانات تلقائياً من بيانات المستخدم
+  // Pre-fill from the signed-in user
   useEffect(() => {
     if (!user) return;
     setFormData((prev) => ({
@@ -63,8 +66,9 @@ export default function OrderedForm() {
     if (!PHONE_REGEX.test(formData.phone)) {
       Swal.fire({
         icon: 'error',
-        title: 'رقم هاتف غير صالح',
-        text: 'رقم الهاتف يجب أن يكون مكونًا من 11 رقمًا فقط.',
+        title: 'Invalid phone number',
+        text: 'The phone number must be exactly 11 digits.',
+        confirmButtonColor: '#7209b7',
       });
       return;
     }
@@ -91,75 +95,92 @@ export default function OrderedForm() {
       dispatch(clearCart());
       await Swal.fire({
         icon: 'success',
-        title: 'تم تأكيد الطلب!',
-        text: 'تم استلام طلبك بنجاح.',
-        confirmButtonText: 'حسناً',
+        title: 'Order placed!',
+        text: 'We received your order.',
+        confirmButtonText: 'Great',
+        confirmButtonColor: '#7209b7',
       });
       navigate('/account/orders');
     } catch (err) {
       console.error('Error creating order:', err);
-      setError(err.response?.data?.error || 'حدث خطأ أثناء إرسال الطلب. حاول مرة أخرى.');
+      setError(err.response?.data?.error || 'Something went wrong while placing your order. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Container className="my-5">
-      <Row>
-        <Col md={8}>
-          <div className="form-section">
-            <h4>الفاتورة والشحن</h4>
+    <Container className="checkout my-5">
+      <Reveal>
+        <h1 className="checkout-title">
+          <span className="gradient-text">Checkout</span>
+        </h1>
+      </Reveal>
+
+      <Row className="g-4">
+        <Col lg={8}>
+          <div className="checkout-card">
+            <h2 className="checkout-heading">Billing and shipping</h2>
             <Form onSubmit={handleSubmit}>
               <Form.Group className="mb-3" controlId="name">
-                <Form.Label>الاسم *</Form.Label>
+                <Form.Label>Full name *</Form.Label>
                 <Form.Control
                   type="text"
                   required
                   name="name"
+                  autoComplete="name"
                   value={formData.name}
                   onChange={handleChange}
                 />
               </Form.Group>
 
               <Form.Group className="mb-3" controlId="address">
-                <Form.Label>العنوان بالتفصيل *</Form.Label>
+                <Form.Label>Full address *</Form.Label>
                 <Form.Control
                   type="text"
                   required
                   name="address"
+                  autoComplete="street-address"
                   value={formData.address}
                   onChange={handleChange}
                 />
               </Form.Group>
 
-              <Form.Group className="mb-3" controlId="phone">
-                <Form.Label>رقم الهاتف *</Form.Label>
-                <Form.Control
-                  type="tel"
-                  required
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  pattern="\d{11}"
-                  title="رقم الهاتف يجب أن يكون مكونًا من 11 رقمًا فقط."
-                />
-              </Form.Group>
+              <Row>
+                <Col md={6}>
+                  <Form.Group className="mb-3" controlId="phone">
+                    <Form.Label>Phone number *</Form.Label>
+                    <Form.Control
+                      type="tel"
+                      required
+                      name="phone"
+                      autoComplete="tel"
+                      inputMode="numeric"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      pattern="\d{11}"
+                      title="The phone number must be exactly 11 digits."
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-3" controlId="email">
+                    <Form.Label>Email *</Form.Label>
+                    <Form.Control
+                      type="email"
+                      required
+                      name="email"
+                      autoComplete="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      title="Enter a valid email address"
+                    />
+                  </Form.Group>
+                </Col>
+              </Row>
 
-              <Form.Group className="mb-3" controlId="email">
-                <Form.Label>البريد الإلكتروني *</Form.Label>
-                <Form.Control
-                  type="email"
-                  required
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  title="يرجى إدخال بريد إلكتروني صحيح"
-                />
-              </Form.Group>
-
-              <Form.Group className="mb-3" controlId="notes">
-                <Form.Label>ملاحظات حول الطلب (اختياري)</Form.Label>
+              <Form.Group className="mb-4" controlId="notes">
+                <Form.Label>Order notes (optional)</Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={3}
@@ -169,57 +190,78 @@ export default function OrderedForm() {
                 />
               </Form.Group>
 
-              <Form.Check
-                type="radio"
-                id="cashOnDelivery"
-                label="الدفع نقدًا عند الاستلام"
-                name="paymentMethod"
-                value="cashOnDelivery"
-                checked={formData.paymentMethod === 'cashOnDelivery'}
-                onChange={handleChange}
-                className="my-3"
-              />
+              <label
+                htmlFor="cashOnDelivery"
+                className={`pay-option ${formData.paymentMethod === 'cashOnDelivery' ? 'active' : ''}`}
+              >
+                <Form.Check
+                  type="radio"
+                  id="cashOnDelivery"
+                  name="paymentMethod"
+                  value="cashOnDelivery"
+                  checked={formData.paymentMethod === 'cashOnDelivery'}
+                  onChange={handleChange}
+                  label="Cash on delivery"
+                />
+                <span className="pay-note">Pay when your socks arrive.</span>
+              </label>
 
               <Button
                 type="submit"
                 variant="primary"
-                className="w-100"
+                className="w-100 checkout-submit"
                 disabled={loading || cartItems.length === 0}
               >
-                {loading ? 'جاري تأكيد الطلب...' : 'اتمام الطلب'}
+                {loading ? 'Placing order…' : 'Place order'}
               </Button>
 
               {cartItems.length === 0 && (
-                <p className="text-muted mt-3 mb-0">السلة فارغة، أضف منتجات أولاً.</p>
+                <p className="checkout-hint">Your cart is empty. Add some socks first.</p>
               )}
-              {error && <p className="text-danger mt-3 mb-0">{error}</p>}
+              {error && <p className="error-message mt-3 mb-0">{error}</p>}
             </Form>
           </div>
         </Col>
 
-        <Col md={4}>
-          <div className="form-section">
-            <h4>طلبك</h4>
-            {cartItems.map((item) => (
-              <div key={item.id} className="bottom-space">
-                <p>{item.name} × {item.quantity}</p>
-                <p className="total-font-bold">{getPrice(item) * item.quantity} جنيه</p>
+        <Col lg={4}>
+          <div className="checkout-card checkout-summary">
+            <h2 className="checkout-heading">Your order</h2>
+
+            <ul className="summary-list">
+              {cartItems.map((item) => (
+                <li key={item.id} className="summary-row">
+                  <span className="summary-name">
+                    {item.name} <em>× {item.quantity}</em>
+                  </span>
+                  <span className="summary-amount">{getPrice(item) * item.quantity} EGP</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="summary-row">
+              <span>Subtotal</span>
+              <span className="summary-amount">{total} EGP</span>
+            </div>
+
+            <div className="summary-row">
+              <span>Shipping</span>
+              <span className="summary-amount">{shipping === 0 ? 'Free' : `${shipping} EGP`}</span>
+            </div>
+
+            <div className="free-ship" aria-live="polite">
+              <div className="free-ship-bar">
+                <span style={{ width: `${progress}%` }} />
               </div>
-            ))}
-
-            <div className="bottom-space">
-              <p>المجموع بدون الشحن</p>
-              <p className="total-font-bold">{total} جنيه</p>
+              <small>
+                {remainingForFree > 0
+                  ? `Add ${remainingForFree} EGP more for free shipping`
+                  : 'You unlocked free shipping'}
+              </small>
             </div>
 
-            <div className="bottom-space">
-              <p>الشحن</p>
-              <p>{shipping === 0 ? 'مجاني' : `${shipping.toFixed(2)} جنيه`}</p>
-            </div>
-
-            <div className="bottom-space">
-              <p>الإجمالي مع الشحن</p>
-              <p className="total-font-bold">{totalWithShipping} جنيه</p>
+            <div className="summary-row summary-total">
+              <span>Total</span>
+              <span className="gradient-text">{totalWithShipping} EGP</span>
             </div>
           </div>
         </Col>

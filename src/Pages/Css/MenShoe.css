@@ -1,11 +1,244 @@
-body, html {
-    height: 100%;
-    font-family: "Cairo", sans-serif;
-    font-optical-sizing: auto;
-    font-style: normal;
-}
-div{
-    font-family: "Cairo", sans-serif;
+/* Css/MenShoe.css */
+/* Colors and fonts come from theme.css */
+
+.men-shoe-page {
+  margin-top: 20px;
+  color: var(--ink, #2b2140);
+  overflow-x: clip;
 }
 
+/* ===== Page header ===== */
+.shoe-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 3rem 2rem;
+  border-radius: 36px;
+  text-align: center;
+  background: linear-gradient(135deg, #e0f7ff 0%, #f3e8ff 50%, #fff0f6 100%);
+  box-shadow: 0 20px 60px rgba(114, 9, 183, 0.15);
+}
 
+.shoe-blob {
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(50px);
+  opacity: 0.55;
+  animation: shoeBlob 12s ease-in-out infinite alternate;
+}
+.shoe-blob-1 { width: 280px; height: 280px; background: #9be7ff; top: -90px; left: -60px; }
+.shoe-blob-2 { width: 300px; height: 300px; background: #ff9ec4; bottom: -120px; right: -40px; animation-delay: -5s; }
+
+@keyframes shoeBlob {
+  to { transform: translate(40px, 30px) scale(1.15); }
+}
+
+.shoe-hero-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.shoe-badge {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: 0.45rem 1.1rem;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--purple, #7209b7);
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(114, 9, 183, 0.15);
+}
+
+.shoe-title {
+  margin-bottom: 0.6rem;
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  line-height: 1.05;
+}
+
+.shoe-subtitle {
+  max-width: 32rem;
+  margin: 0 auto;
+  font-size: 1.15rem;
+  color: #5b4b78;
+}
+
+.shoe-float {
+  position: absolute;
+  z-index: 1;
+  font-size: 2.2rem;
+  opacity: 0.55;
+  animation: shoeFloat 6s ease-in-out infinite;
+  pointer-events: none;
+}
+.shoe-float.s1 { top: 14%; left: 8%; }
+.shoe-float.s2 { top: 20%; right: 14%; animation-delay: -2s; font-size: 1.6rem; }
+.shoe-float.s3 { bottom: 12%; right: 7%; animation-delay: -4s; }
+
+@keyframes shoeFloat {
+  0%, 100% { transform: translateY(0) rotate(-10deg); }
+  50% { transform: translateY(-16px) rotate(10deg); }
+}
+
+/* ===== Toolbar ===== */
+.shoe-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.8rem 0 1.5rem;
+  padding: 0.8rem 1.2rem;
+  border: 2px solid #fff;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(114, 9, 183, 0.1);
+}
+
+.shoe-count {
+  margin: 0;
+  color: #5b4b78;
+  font-weight: 500;
+}
+
+.shoe-count strong {
+  color: var(--purple, #7209b7);
+  font-size: 1.2rem;
+}
+
+.shoe-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.shoe-sort-label {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.shoe-select {
+  min-width: 14rem;
+  padding: 0.5rem 2.2rem 0.5rem 1.1rem;
+  border: 2px solid #eadcff;
+  border-radius: 999px;
+  background-color: #fff;
+  color: var(--purple, #7209b7);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.25s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.shoe-select:hover {
+  transform: translateY(-2px);
+}
+
+.shoe-select:focus {
+  border-color: var(--pink, #ff5d8f);
+  box-shadow: 0 0 0 4px rgba(255, 93, 143, 0.2);
+}
+
+/* ===== Loading skeleton ===== */
+.shoe-skeleton {
+  padding: 0.8rem;
+  border: 2px solid #fff;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 10px 30px rgba(114, 9, 183, 0.1);
+}
+
+.shoe-skeleton-img,
+.shoe-skeleton-line {
+  background: linear-gradient(90deg, #f3e8ff 25%, #fff0f6 50%, #f3e8ff 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.shoe-skeleton-img {
+  height: 200px;
+  margin-bottom: 0.9rem;
+  border-radius: 18px;
+}
+
+.shoe-skeleton-line {
+  height: 14px;
+  margin-bottom: 0.6rem;
+  border-radius: 999px;
+}
+.shoe-skeleton-line.short { width: 55%; }
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+/* ===== Error / empty states ===== */
+.shoe-state {
+  max-width: 32rem;
+  margin: 2rem auto;
+  padding: 2rem 1.5rem;
+  border-radius: 28px;
+}
+
+.shoe-state p {
+  margin: 0.5rem 0 1.2rem;
+  font-weight: 500;
+}
+
+.shoe-state-emoji {
+  display: inline-block;
+  font-size: 3.2rem;
+  animation: stateBounce 1.8s ease-in-out infinite;
+}
+
+@keyframes stateBounce {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(-12px) rotate(8deg); }
+}
+
+/* Same pill button as the home page (no-op if already defined globally) */
+.shoe-state .btn-custom {
+  display: inline-block;
+  padding: 0.7rem 1.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--pink, #ff5d8f), var(--purple, #7209b7));
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(114, 9, 183, 0.3);
+  transition: transform 0.25s cubic-bezier(.34, 1.56, .64, 1), box-shadow 0.25s;
+}
+
+.shoe-state .btn-custom:hover {
+  color: #fff;
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 10px 22px rgba(255, 93, 143, 0.45);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .shoe-hero {
+    padding: 2.2rem 1.2rem;
+    border-radius: 26px;
+  }
+
+  .shoe-toolbar {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .shoe-float.s2 { display: none; }
+}
+
+@media (max-width: 576px) {
+  .shoe-sort {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .shoe-select { min-width: 0; }
+  .shoe-skeleton-img { height: 150px; }
+}

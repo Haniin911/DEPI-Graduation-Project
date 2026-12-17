@@ -1,15 +1,21 @@
+// components/OfferCard.js
 import React from 'react';
-import { Card } from 'react-bootstrap';
-import { CiHeart } from "react-icons/ci";
-import './css/Card.css';
+import { FaHeart, FaRegHeart } from 'react-icons/fa';
+import './css/OffersCard.css';
 import { useDispatch, useSelector } from 'react-redux';
 import { addFavorite, removeFavorite } from '../Rtk/Slices/favSlice';
-import { addProduct } from '../Rtk/Slices/CartSlice'; 
+import { addProduct } from '../Rtk/Slices/CartSlice';
+
 const OfferCard = ({ name, deletedPrice, currentPrice, image, id }) => {
     const dispatch = useDispatch();
-    const favorites = useSelector(state => state.favorites.favoriteItems);
-    
-    const isFavorite = favorites.some(item => item.id === id);
+    const favorites = useSelector((state) => state.favorites.favoriteItems);
+
+    const isFavorite = favorites.some((item) => item.id === id);
+
+    // Real discount from the prices instead of a hard-coded 30%
+    const old = Number(deletedPrice);
+    const now = Number(currentPrice);
+    const discount = old > now && now >= 0 ? Math.round((1 - now / old) * 100) : 0;
 
     const toggleFavorite = () => {
         if (isFavorite) {
@@ -20,39 +26,48 @@ const OfferCard = ({ name, deletedPrice, currentPrice, image, id }) => {
     };
 
     const handleAddToCart = () => {
-        dispatch(addProduct({
-            id,
-            name,
-            price: currentPrice,
-            image,
-        }));
+        dispatch(
+            addProduct({
+                id,
+                name,
+                price: currentPrice,
+                image,
+            })
+        );
     };
 
     return (
-        <div className="col-md-4 mb-4">
-            <Card className="h-100 shoecard">
-                <p className="discount-label">وفر 30%</p>
-                <Card.Img variant="top" src={image} alt={name} />
-                <CiHeart
-                    className={`heart ${isFavorite ? 'favorited' : ''}`} // Check if it's favorite
-                    onClick={toggleFavorite}
-                />
-                <Card.Body className="d-flex flex-column">
-                    <Card.Title>{name}</Card.Title>
-                    <Card.Text className='prices'>
-                        {deletedPrice && (
-                            <span className="text-muted text-decoration-line-through me-2">
-                                {deletedPrice} جنيها
-                            </span>
-                        )}
-                        <span className="fw-bold">{currentPrice} جنيها</span>
-                    </Card.Text>
-                    {/* Modify the button text and action */}
-                    <button className="btn-full-width" onClick={handleAddToCart}>
-                        اضافة للسلة
+        <div className="col-sm-6 col-lg-4">
+            <article className="offer-card">
+                <div className="offer-media">
+                    <img src={image} alt={name} loading="lazy" />
+
+                    {discount > 0 && <span className="offer-badge">Save {discount}%</span>}
+
+                    <button
+                        type="button"
+                        className={`offer-heart ${isFavorite ? 'favorited' : ''}`}
+                        onClick={toggleFavorite}
+                        aria-pressed={isFavorite}
+                        aria-label={isFavorite ? `Remove ${name} from favorites` : `Add ${name} to favorites`}
+                    >
+                        {isFavorite ? <FaHeart /> : <FaRegHeart />}
                     </button>
-                </Card.Body>
-            </Card>
+                </div>
+
+                <div className="offer-body">
+                    <h3 className="offer-name">{name}</h3>
+
+                    <p className="offer-prices">
+                        <span className="offer-now">{currentPrice} EGP</span>
+                        {deletedPrice ? <del className="offer-old">{deletedPrice} EGP</del> : null}
+                    </p>
+
+                    <button type="button" className="btn btn-primary offer-add" onClick={handleAddToCart}>
+                        Add to cart
+                    </button>
+                </div>
+            </article>
         </div>
     );
 };

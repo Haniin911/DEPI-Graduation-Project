@@ -1,22 +1,20 @@
 // Address.js
 import React, { useState, useEffect } from 'react';
 import { Col, Container, Row } from 'react-bootstrap';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchUser, logout } from '../Rtk/Slices/Auth';
+import { motion } from 'framer-motion';
 import axios from 'axios';
 import Swal from 'sweetalert2';
+import { fetchUser, logout } from '../Rtk/Slices/Auth';
+import AccountSidebar from '../components/AccountSidebar';
 import './Css/Account.css';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
-
-const menuItems = [
-  { to: '/account/orders', label: 'الطلبات' },
-  { to: '/account/address', label: 'العنوان' },
-  { to: '/account/AccountDetails', label: 'تفاصيل الحساب' },
-];
+const SWAL_COLOR = '#7209b7';
 
 // Phone number validation (11 digits)
+const PHONE_LENGTH = 11;
 const phoneRegex = /^\d{11}$/;
 
 export default function Address() {
@@ -44,14 +42,20 @@ export default function Address() {
     }
   }, [user]);
 
+  // Only digits, max 11
+  const handlePhoneChange = (e) => {
+    setPhone(e.target.value.replace(/\D/g, '').slice(0, PHONE_LENGTH));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!phoneRegex.test(phone)) {
       Swal.fire({
         icon: 'error',
-        title: 'رقم هاتف غير صالح',
-        text: 'رقم الهاتف يجب أن يكون مكونًا من 11 رقمًا فقط.',
+        title: 'Invalid phone number',
+        text: `Your phone number must be exactly ${PHONE_LENGTH} digits.`,
+        confirmButtonColor: SWAL_COLOR,
       });
       return;
     }
@@ -70,15 +74,17 @@ export default function Address() {
       );
       Swal.fire({
         icon: 'success',
-        title: 'تم تحديث المعلومات بنجاح',
-        text: 'تم تحديث معلوماتك الشخصية بنجاح!',
+        title: 'Information updated',
+        text: 'Your personal information has been updated successfully!',
+        confirmButtonColor: SWAL_COLOR,
       });
     } catch (error) {
       console.error('Error updating user:', error);
       Swal.fire({
         icon: 'error',
-        title: 'حدث خطأ',
-        text: 'فشل تحديث معلوماتك. حاول مرة أخرى لاحقًا.',
+        title: 'Something went wrong',
+        text: 'Could not update your information. Please try again later.',
+        confirmButtonColor: SWAL_COLOR,
       });
     } finally {
       setSubmitting(false);
@@ -89,8 +95,9 @@ export default function Address() {
     dispatch(logout());
     Swal.fire({
       icon: 'success',
-      title: 'تم تسجيل الخروج',
-      text: 'تم تسجيل الخروج بنجاح!',
+      title: 'Logged out',
+      text: 'You have been logged out successfully!',
+      confirmButtonColor: SWAL_COLOR,
     }).then(() => {
       navigate('/login');
     });
@@ -99,83 +106,60 @@ export default function Address() {
   if (!user) {
     return (
       <Container className="account-page my-5">
-        <div className="account-loading">جاري التحميل...</div>
+        <div className="account-loading" role="status">
+          <span className="account-loading-emoji" aria-hidden="true">🧦</span>
+          <p>Loading...</p>
+        </div>
       </Container>
     );
   }
 
-  const initial = (name || user.username || 'U').charAt(0).toUpperCase();
+  const phoneComplete = phone.length === PHONE_LENGTH;
 
   return (
     <Container className="account-page my-5">
       <Row className="g-4">
-        {/* Sidebar */}
         <Col lg={3} md={4}>
-          <aside className="account-sidebar">
-            <div className="account-user">
-              <div className="account-avatar" aria-hidden="true">{initial}</div>
-              <div className="account-user-text">
-                <strong className="account-username">{name}</strong>
-                <span className="account-role">حسابي</span>
-              </div>
-            </div>
-
-            <NavLink to="/account" end className="account-sidebar-title account-sidebar-link">
-              لوحة التحكم
-            </NavLink>
-
-            <nav className="account-nav" aria-label="قائمة الحساب">
-              {menuItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `account-nav-link${isActive ? ' active' : ''}`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-              <button
-                type="button"
-                className="account-nav-link account-logout"
-                onClick={handleLogout}
-              >
-                تسجيل الخروج
-              </button>
-            </nav>
-          </aside>
+          <AccountSidebar user={user} onLogout={handleLogout} />
         </Col>
 
-        {/* Content */}
         <Col lg={9} md={8}>
-          <section className="account-content">
-            <h1 className="account-welcome">عنوان الفاتورة</h1>
+          <motion.section
+            className="account-content"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 110, damping: 14 }}
+          >
+            <h1 className="account-welcome">
+              <span className="gradient-text">Billing address</span>{' '}
+              <span className="account-wave" aria-hidden="true">📍</span>
+            </h1>
             <p className="account-subtext">
-              حدّثي بيانات الشحن والتواصل الخاصة بك من هنا.
+              Update your shipping and contact details here.
             </p>
 
             <form onSubmit={handleSubmit} className="account-form">
               <div className="account-field">
-                <label htmlFor="name" className="account-label">الاسم</label>
+                <label htmlFor="name" className="account-label">Name</label>
                 <input
                   type="text"
                   className="account-input"
                   id="name"
-                  placeholder="أدخل اسمك"
+                  placeholder="Enter your name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
                   required
                 />
               </div>
 
               <div className="account-field">
-                <label htmlFor="address" className="account-label">العنوان</label>
+                <label htmlFor="address" className="account-label">Address</label>
                 <input
                   type="text"
                   className="account-input"
                   id="address"
-                  placeholder="أدخل عنوانك"
+                  placeholder="Enter your address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   autoComplete="street-address"
@@ -184,26 +168,30 @@ export default function Address() {
               </div>
 
               <div className="account-field">
-                <label htmlFor="phone" className="account-label">رقم الهاتف</label>
+                <label htmlFor="phone" className="account-label">Phone number</label>
                 <input
                   type="tel"
                   inputMode="numeric"
                   className="account-input"
                   id="phone"
-                  placeholder="أدخل رقم هاتفك"
+                  placeholder="Enter your phone number"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={handlePhoneChange}
                   autoComplete="tel"
                   required
                 />
-                <small className="account-hint">رقم الهاتف يتكون من 11 رقمًا.</small>
+                <small className={`account-hint ${phoneComplete ? 'ok' : ''}`}>
+                  {phoneComplete
+                    ? `✓ ${PHONE_LENGTH} digits, looks good!`
+                    : `Your phone number must be ${PHONE_LENGTH} digits (${phone.length}/${PHONE_LENGTH}).`}
+                </small>
               </div>
 
               <button type="submit" className="account-btn" disabled={submitting}>
-                {submitting ? 'جاري الحفظ...' : 'حفظ'}
+                {submitting ? 'Saving...' : 'Save'}
               </button>
             </form>
-          </section>
+          </motion.section>
         </Col>
       </Row>
     </Container>

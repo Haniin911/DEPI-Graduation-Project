@@ -1,0 +1,13 @@
+/* src/components/FloatingSocks.css */
+.floating-socks-layer {
+    position: fixed;
+    inset: 0;
+    z-index: -1;            /* ورا كل محتوى الموقع */
+    pointer-events: none;   /* مش بيمنع الضغط على أي حاجة */
+    overflow: hidden;
+}
+
+.floating-sock {
+    position: absolute;
+    will-change: transform;
+}

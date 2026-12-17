@@ -1,19 +1,20 @@
 // Orders.js
 import React, { useEffect, useState } from 'react';
-import { Col, Container, Nav, Row, Card, Button } from 'react-bootstrap';
+import './Css/Orders.css';
+import { Col, Container, Row } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import { API_URL } from '../config';
+import AccountSidebar from '../components/AccountSidebar';
 
-// MongoDB بيرجع _id، فبندعم الاتنين
+// MongoDB returns _id, so we support both
 const getId = (obj) => obj?.id ?? obj?._id;
 
 export default function Orders() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
-
     const user = useSelector((state) => state.auth.user);
 
     const [orders, setOrders] = useState([]);
@@ -40,10 +41,10 @@ export default function Orders() {
                     setOrders([]);
                 } else {
                     console.error('Error fetching orders:', err);
-                    setError('حدث خطأ أثناء تحميل الطلبات. حاول مرة أخرى.');
+                    setError('Something went wrong while loading your orders. Please try again.');
                 }
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         };
 
@@ -54,18 +55,19 @@ export default function Orders() {
     const handleDelete = async (orderId) => {
         const { isConfirmed } = await Swal.fire({
             icon: 'warning',
-            title: 'حذف الطلب؟',
-            text: 'هل أنت متأكد من حذف هذا الطلب؟',
+            title: 'Delete this order?',
+            text: 'This cannot be undone.',
             showCancelButton: true,
-            confirmButtonText: 'نعم، احذف',
-            cancelButtonText: 'إلغاء',
+            confirmButtonText: 'Delete order',
+            cancelButtonText: 'Keep it',
+            confirmButtonColor: '#ff5d8f',
         });
         if (!isConfirmed) return;
 
         try {
             const token = localStorage.getItem('token');
             if (!token) {
-                setError('يجب تسجيل الدخول أولاً.');
+                setError('Please log in first.');
                 return;
             }
 
@@ -78,102 +80,103 @@ export default function Orders() {
             setOrders((prev) => prev.filter((order) => getId(order) !== orderId));
         } catch (err) {
             console.error('Error deleting order:', err);
-            setError(err.response?.data?.error || 'تعذر حذف الطلب. حاول مرة أخرى.');
+            setError(err.response?.data?.error || 'Could not delete the order. Please try again.');
         } finally {
             setDeletingId(null);
         }
     };
 
-    const handleLogout = (e) => {
-        e.preventDefault();
+    const handleLogout = () => {
         dispatch({ type: 'auth/logout' });
         navigate('/');
     };
 
     return (
-        <Container className="my-5">
-            <Row className="g-3">
+        <Container className="orders-page my-5">
+            <Row className="g-4">
                 <Col md={3}>
-                    <div className="sidebar">
-                        <div className="user-info mb-4">
-                            <div className="d-flex align-items-center">
-                                <div className="ms-2">
-                                    <strong>{user?.username || 'مستخدم'}</strong>
-                                </div>
-                            </div>
-                        </div>
-                        <Link className="mb-4" to="/Account">لوحة التحكم</Link>
-                        <Nav className="flex-column">
-                            <Nav.Link as={Link} to="/Account/Orders" style={{ color: 'blue' }}>الطلبات</Nav.Link>
-                            <Nav.Link as={Link} to="/Account/Address">العنوان</Nav.Link>
-                            <Nav.Link as={Link} to="/Account/AccountDetails">تفاصيل الحساب</Nav.Link>
-                            <Nav.Link href="#" onClick={handleLogout}>تسجيل الخروج</Nav.Link>
-                        </Nav>
-                    </div>
+                    <AccountSidebar user={user} onLogout={handleLogout} />
                 </Col>
 
                 <Col md={9}>
-                    <div className="content">
-                        {loading && <p>جاري تحميل الطلبات...</p>}
-                        {error && <p className="text-danger">{error}</p>}
-                        {!loading && !error && orders.length === 0 && (
-                            <p className="user-welcome">لم يتم تسجيل أي طلبات بعد!</p>
-                        )}
+                    <h1 className="orders-title">
+                        <span className="gradient-text">Your orders</span>
+                    </h1>
 
-                        <Row className="g-3">
-                            {!loading && orders.map((order, index) => {
-                                const orderId = getId(order);
-                                return (
-                                    <Col md={4} key={orderId ?? index} className="mb-4">
-                                        <Card className="h-100">
-                                            <Card.Body className="d-flex flex-column">
-                                                <Card.Title>طلب رقم: {index + 1}</Card.Title>
-                                                <div className="flex-grow-1">
-                                                    <strong>المنتجات:</strong>
-                                                    <ul>
-                                                        {order.products?.length > 0 ? (
-                                                            order.products.map((item, i) => (
-                                                                <li key={getId(item?.product) ?? i}>
-                                                                    {item?.product?.name ?? item?.name ?? 'اسم غير متوفر'} × {item.quantity}
-                                                                </li>
-                                                            ))
-                                                        ) : (
-                                                            <li>لا توجد منتجات لهذا الطلب.</li>
-                                                        )}
-                                                    </ul>
-                                                    <strong>الإجمالي:</strong> {order.totalAmount} جنيه
-                                                </div>
+                    {loading && (
+                        <div className="orders-status" role="status">
+                            <span className="orders-spinner" aria-hidden="true" />
+                            Loading your orders…
+                        </div>
+                    )}
 
-                                                {order.isSubmitted ? (
-                                                    <>
-                                                        <p className="text-success mt-2">
-                                                            تم تأكيد الطلب! سيتواصل مندوب التوصيل معك قريباً.
-                                                        </p>
-                                                        <Button variant="secondary" disabled>
-                                                            حذف الطلب (تم تأكيد الطلب)
-                                                        </Button>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Button
-                                                            variant="danger"
-                                                            onClick={() => handleDelete(orderId)}
-                                                            disabled={deletingId === orderId}
-                                                        >
-                                                            {deletingId === orderId ? 'جاري الحذف...' : 'حذف الطلب'}
-                                                        </Button>
-                                                        <p className="mt-2 mb-0 text-muted">
-                                                            يمكنك التراجع في الطلب فقط في حال لم يتم تأكيده بواسطة البائع.
-                                                        </p>
-                                                    </>
-                                                )}
-                                            </Card.Body>
-                                        </Card>
-                                    </Col>
-                                );
-                            })}
-                        </Row>
-                    </div>
+                    {error && <p className="error-message">{error}</p>}
+
+                    {!loading && !error && orders.length === 0 && (
+                        <div className="orders-empty">
+                            <div className="orders-empty-icon" aria-hidden="true">📦</div>
+                            <h2>No orders yet</h2>
+                            <p>When you place an order it will show up here.</p>
+                            <Link to="/" className="btn btn-primary">Start shopping</Link>
+                        </div>
+                    )}
+
+                    <Row className="g-4">
+                        {!loading && orders.map((order, index) => {
+                            const orderId = getId(order);
+                            const confirmed = Boolean(order.isSubmitted);
+                            return (
+                                <Col lg={6} xl={4} key={orderId ?? index}>
+                                    <article className="order-card">
+                                        <header className="order-top">
+                                            <h2 className="order-number">Order #{index + 1}</h2>
+                                            <span className={`order-badge ${confirmed ? 'done' : 'wait'}`}>
+                                                {confirmed ? 'Confirmed' : 'Pending'}
+                                            </span>
+                                        </header>
+
+                                        <ul className="order-items">
+                                            {order.products?.length > 0 ? (
+                                                order.products.map((item, i) => (
+                                                    <li key={getId(item?.product) ?? i}>
+                                                        <span>{item?.product?.name ?? item?.name ?? 'Name unavailable'}</span>
+                                                        <em>× {item.quantity}</em>
+                                                    </li>
+                                                ))
+                                            ) : (
+                                                <li>No products in this order.</li>
+                                            )}
+                                        </ul>
+
+                                        <div className="order-total">
+                                            <span>Total</span>
+                                            <strong>{order.totalAmount} EGP</strong>
+                                        </div>
+
+                                        {confirmed ? (
+                                            <p className="order-note success">
+                                                Order confirmed. A delivery agent will contact you soon.
+                                            </p>
+                                        ) : (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    className="order-delete"
+                                                    onClick={() => handleDelete(orderId)}
+                                                    disabled={deletingId === orderId}
+                                                >
+                                                    {deletingId === orderId ? 'Deleting…' : 'Delete order'}
+                                                </button>
+                                                <p className="order-note">
+                                                    You can delete an order only until the seller confirms it.
+                                                </p>
+                                            </>
+                                        )}
+                                    </article>
+                                </Col>
+                            );
+                        })}
+                    </Row>
                 </Col>
             </Row>
         </Container>

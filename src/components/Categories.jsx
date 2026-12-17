@@ -1,199 +1,260 @@
-import React, { useState, useEffect } from 'react';
+// Categories.js (admin)
+import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
+import { FaPen, FaTrashAlt } from 'react-icons/fa';
+import { API_URL } from '../config';
 import './css/category.css';
+
+// Supports both a plain array response and one wrapped in categories/data
+const extractList = (data) =>
+    Array.isArray(data) ? data : data?.categories || data?.data || [];
+
+const authHeaders = () => {
+    const token = localStorage.getItem('token');
+    return token ? { Authorization: `Bearer ${token}` } : undefined;
+};
 
 const Categories = () => {
     const [categories, setCategories] = useState([]);
     const [newCategory, setNewCategory] = useState('');
-    const [newCategoryId, setNewCategoryId] = useState(''); // New input for category ID
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [error, setError] = useState('');
+    const [adding, setAdding] = useState(false);
 
-    // Fetch categories from the API
     useEffect(() => {
+        const controller = new AbortController();
+
         const fetchCategories = async () => {
             try {
-                const token = localStorage.getItem('token');
-                const response = await axios.get('http://localhost:8080/api/categories', {
-                    headers: { Authorization: `Bearer ${token}` }
+                setLoading(true);
+                setError('');
+                const { data } = await axios.get(`${API_URL}/categories`, {
+                    signal: controller.signal,
+                    headers: authHeaders(),
                 });
-
-                const categoriesWithId = response.data.map(cat => ({
-                    _id: cat._id,
-                    name: cat.name,
-                    categoryId: cat.categoryId
-                }));
-
-                setCategories(categoriesWithId);
-                // Calculate the next categoryId automatically
-                const maxCategoryId = Math.max(0, ...categoriesWithId.map(cat => cat.categoryId));
-                setNewCategoryId(maxCategoryId + 1);
+                setCategories(
+                    extractList(data).map((cat) => ({
+                        _id: cat._id,
+                        name: cat.name,
+                        categoryId: cat.categoryId,
+                    }))
+                );
             } catch (err) {
-                setError('Failed to fetch categories');
-                console.error(err);
+                if (axios.isCancel(err)) return;
+                console.error('Failed to fetch categories', err);
+                setError('Something went wrong while loading the categories.');
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         };
 
         fetchCategories();
+        return () => controller.abort();
     }, []);
+
+    // Next categoryId is always max + 1 (ignores missing / non-numeric ids)
+    const nextCategoryId = useMemo(() => {
+        const ids = categories.map((cat) => Number(cat.categoryId)).filter(Number.isFinite);
+        return Math.max(0, ...ids) + 1;
+    }, [categories]);
+
+    const showError = (title, err, fallback) =>
+        Swal.fire({
+            icon: 'error',
+            title,
+            text: err?.response?.data?.error || fallback,
+            confirmButtonColor: '#7209b7',
+        });
 
     const handleAddCategory = async (e) => {
         e.preventDefault();
-        if (newCategory.trim() === '') {
-            return Swal.fire({
+        if (adding) return;
+
+        const name = newCategory.trim();
+        if (!name) {
+            Swal.fire({
                 icon: 'error',
-                title: 'خطأ في الإدخال',
-                text: 'الرجاء إدخال اسم تصنيف.'
+                title: 'Missing name',
+                text: 'Please enter a category name.',
+                confirmButtonColor: '#7209b7',
             });
+            return;
         }
 
         try {
-            const token = localStorage.getItem('token');
-            const response = await axios.post('http://localhost:8080/api/categories', { name: newCategory, categoryId: newCategoryId }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setCategories([...categories, response.data]);
+            setAdding(true);
+            const { data } = await axios.post(
+                `${API_URL}/categories`,
+                { name, categoryId: nextCategoryId },
+                { headers: authHeaders() }
+            );
+            setCategories((prev) => [...prev, data]);
             setNewCategory('');
-            // Update the categoryId for the next category
-            setNewCategoryId(newCategoryId + 1);
 
             Swal.fire({
                 icon: 'success',
-                title: 'تمت الإضافة!',
-                text: 'تمت إضافة التصنيف بنجاح.',
-                timer: 2000,
+                title: 'Category added!',
+                timer: 1800,
                 showConfirmButton: false,
             });
         } catch (err) {
-            setError('Failed to add category');
-            console.error(err);
+            console.error('Failed to add category', err);
+            showError('Could not add the category', err, 'Please try again.');
+        } finally {
+            setAdding(false);
         }
     };
 
-    const handleEditCategory = async (id) => {
+    const handleEditCategory = async (cat) => {
         const { value: updatedName } = await Swal.fire({
-            title: 'تعديل التصنيف',
+            title: 'Rename category',
             input: 'text',
-            inputLabel: 'ادخل الاسم الجديد للتصنيف:',
-            inputValue: '',
+            inputLabel: 'New category name',
+            inputValue: cat.name,
             showCancelButton: true,
-            inputValidator: (value) => {
-                if (!value) {
-                    return 'الرجاء إدخال اسم التصنيف!';
-                }
-            }
+            confirmButtonText: 'Save',
+            confirmButtonColor: '#7209b7',
+            cancelButtonColor: '#ff5d8f',
+            inputValidator: (value) => (!value.trim() ? 'Please enter a category name.' : undefined),
         });
 
-        if (updatedName) {
-            try {
-                const token = localStorage.getItem('token');
-                const response = await axios.put(`http://localhost:8080/api/categories/${id}`, { name: updatedName }, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setCategories(categories.map(cat => (cat._id === id ? { ...cat, name: response.data.name } : cat)));
+        const name = updatedName?.trim();
+        if (!name || name === cat.name) return;
 
-                Swal.fire({
-                    icon: 'success',
-                    title: 'تم التعديل!',
-                    text: 'تم تعديل التصنيف بنجاح.',
-                    timer: 2000,
-                    showConfirmButton: false,
-                });
-            } catch (err) {
-                setError('Failed to edit category');
-                console.error(err);
-            }
+        try {
+            const { data } = await axios.put(
+                `${API_URL}/categories/${cat._id}`,
+                { name },
+                { headers: authHeaders() }
+            );
+            setCategories((prev) =>
+                prev.map((c) => (c._id === cat._id ? { ...c, name: data?.name ?? name } : c))
+            );
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Category updated!',
+                timer: 1800,
+                showConfirmButton: false,
+            });
+        } catch (err) {
+            console.error('Failed to edit category', err);
+            showError('Could not update the category', err, 'Please try again.');
         }
     };
 
-    const handleDeleteCategory = async (id) => {
-        const result = await Swal.fire({
-            title: 'هل أنت متأكد؟',
-            text: 'لن تتمكن من استعادة هذا التصنيف!',
+    const handleDeleteCategory = async (cat) => {
+        const { isConfirmed } = await Swal.fire({
+            title: `Delete "${cat.name}"?`,
+            text: 'This cannot be undone.',
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'نعم، احذفه!',
-            cancelButtonText: 'إلغاء'
+            confirmButtonColor: '#ff5d8f',
+            cancelButtonColor: '#7209b7',
+            confirmButtonText: 'Delete category',
+            cancelButtonText: 'Keep it',
         });
+        if (!isConfirmed) return;
 
-        if (result.isConfirmed) {
-            try {
-                const token = localStorage.getItem('token');
-                await axios.delete(`http://localhost:8080/api/categories/${id}`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setCategories(categories.filter(cat => cat._id !== id));
+        try {
+            await axios.delete(`${API_URL}/categories/${cat._id}`, { headers: authHeaders() });
+            setCategories((prev) => prev.filter((c) => c._id !== cat._id));
 
-                Swal.fire({
-                    icon: 'success',
-                    title: 'تم الحذف!',
-                    text: 'تم حذف التصنيف بنجاح.',
-                    timer: 2000,
-                    showConfirmButton: false,
-                });
-            } catch (err) {
-                setError('Failed to delete category');
-                console.error(err);
-            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Category deleted',
+                timer: 1800,
+                showConfirmButton: false,
+            });
+        } catch (err) {
+            console.error('Failed to delete category', err);
+            showError('Could not delete the category', err, 'Please try again.');
         }
     };
 
-    if (loading) {
-        return <div>Loading categories...</div>;
-    }
-
-    if (error) {
-        return <div className="text-danger">{error}</div>;
-    }
-
     return (
-        <div className='container'>
-            <h1>ادارة التصنيفات</h1>
-            <form onSubmit={handleAddCategory} className="category-form">
-                <div className="form-group">
-                    <label htmlFor="categoryName">اسم التصنيف:</label>
+        <div className="admin-cat container my-5">
+            <div className="admin-cat-head">
+                <h1 className="gradient-text">Manage categories</h1>
+                {!loading && !error && (
+                    <span className="admin-cat-count">
+                        {categories.length} {categories.length === 1 ? 'category' : 'categories'}
+                    </span>
+                )}
+            </div>
+
+            <form onSubmit={handleAddCategory} className="admin-cat-form">
+                <div className="admin-cat-field">
+                    <label htmlFor="categoryName" className="form-label">Category name *</label>
                     <input
                         type="text"
                         id="categoryName"
+                        className="form-control"
                         value={newCategory}
                         onChange={(e) => setNewCategory(e.target.value)}
                         required
                     />
                 </div>
-                <div className="form-group">
-                    <label htmlFor="categoryId">رقم الفئة:</label>
+
+                <div className="admin-cat-field admin-cat-idfield">
+                    <label htmlFor="categoryId" className="form-label">Category ID</label>
                     <input
                         type="number"
                         id="categoryId"
-                        value={newCategoryId}
-                        disabled // Disable input as it's auto-generated
-                        required
+                        className="form-control"
+                        value={nextCategoryId}
+                        readOnly
+                        aria-describedby="categoryIdHint"
                     />
+                    <small id="categoryIdHint" className="admin-cat-hint">Assigned automatically</small>
                 </div>
-                <button type="submit" className="add-category-btn">اضافة تصنيف</button>
+
+                <button type="submit" className="btn btn-primary admin-cat-add" disabled={adding}>
+                    {adding ? 'Adding…' : 'Add category'}
+                </button>
             </form>
 
-            <div className="category-grid">
-                {categories.map(cat => (
-                    <div className="category-card" key={cat._id}>
-                        <div className="category-details">
+            {loading && (
+                <div className="admin-cat-status" role="status">
+                    <span className="admin-cat-spinner" aria-hidden="true" />
+                    Loading categories…
+                </div>
+            )}
+
+            {error && <p className="error-message">{error}</p>}
+
+            {!loading && !error && categories.length === 0 && (
+                <p className="admin-cat-empty">No categories yet. Add the first one above.</p>
+            )}
+
+            <div className="admin-cat-grid">
+                {categories.map((cat) => (
+                    <article className="admin-cat-card" key={cat._id}>
+                        <div className="admin-cat-info">
                             <h3>{cat.name}</h3>
-                            <p>رقم الفئة: {cat.categoryId}</p>
+                            <span className="admin-cat-id">ID {cat.categoryId}</span>
                         </div>
-                        <div className="category-actions">
-                            <button onClick={() => handleEditCategory(cat._id)} className="edit-btn">
-                                <i className="fas fa-edit"></i> تعديل
+
+                        <div className="admin-cat-actions">
+                            <button
+                                type="button"
+                                className="admin-cat-edit"
+                                onClick={() => handleEditCategory(cat)}
+                                aria-label={`Rename ${cat.name}`}
+                            >
+                                <FaPen aria-hidden="true" /> Edit
                             </button>
-                            <button onClick={() => handleDeleteCategory(cat._id)} className="delete-btn">
-                                <i className="fas fa-trash-alt"></i> حذف
+                            <button
+                                type="button"
+                                className="admin-cat-delete"
+                                onClick={() => handleDeleteCategory(cat)}
+                                aria-label={`Delete ${cat.name}`}
+                            >
+                                <FaTrashAlt aria-hidden="true" /> Delete
                             </button>
                         </div>
-                    </div>
+                    </article>
                 ))}
             </div>
         </div>

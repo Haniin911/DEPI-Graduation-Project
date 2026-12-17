@@ -1,51 +1,81 @@
 // CategoryPage.js
 import React, { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { Container, Row } from 'react-bootstrap';
+import { motion } from 'framer-motion';
 import axios from 'axios';
 import SocksCard from '../components/SocksCard';
-import './Css/ManSocks.css';
+import { Reveal } from '../components/MotionKit';
+import { API_URL, getImageUrl } from '../config';
+import './Css/CategoryPage.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
+// Category names (same ids used in the Header menus)
+const CATEGORY_NAMES = {
+  1: "Men's Long Socks",
+  2: "Men's Ankle Socks",
+  3: "Women's Ankle Socks",
+  4: "Women's Long Socks",
+  5: "Men's Half Socks",
+  6: "Men's No-Show Socks",
+  7: "Women's No-Show Socks",
+  8: "Women's Half Socks",
+  9: 'Boys (2 to 4 years)',
+  10: 'Girls (2 to 4 years)',
+  11: 'Girls (5 to 8 years)',
+  12: 'Boys (5 to 8 years)',
+  13: 'Boys (9 to 12 years)',
+  14: 'Girls (9 to 12 years)',
+};
+
+const SORT_OPTIONS = [
+  { value: 'default', label: 'Default' },
+  { value: 'priceLowToHigh', label: 'Price: Low to High' },
+  { value: 'priceHighToLow', label: 'Price: High to Low' },
+];
+
+const extractList = (data) =>
+  Array.isArray(data) ? data : data?.products || data?.data || [];
 
 const CategoryPage = () => {
   const { categoryNumber } = useParams();
   const [products, setProducts] = useState([]);
-  const [categoryName, setCategoryName] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sortOption, setSortOption] = useState('default');
+  const [reloadKey, setReloadKey] = useState(0); // bump to retry after an error
+
+  const isAll = categoryNumber === 'all';
+  const categoryName = isAll ? 'All Products' : CATEGORY_NAMES[categoryNumber] || 'Category';
 
   useEffect(() => {
-    const fetchCategoryAndProducts = async () => {
+    const controller = new AbortController();
+
+    const fetchProducts = async () => {
       try {
         setLoading(true);
         setError(null);
         setSortOption('default');
 
-        if (categoryNumber === 'all') {
-          setCategoryName('الجميع');
-          const response = await axios.get(`${API_URL}/products`);
-          setProducts(response.data);
-        } else {
-          // طلب واحد بدل اتنين (كان بيتكرر نفس الطلب مرتين)
-          const response = await axios.get(
-            `${API_URL}/products/category/${categoryNumber}`
-          );
-          setCategoryName(response.data?.name || 'تصنيف غير معروف');
-          setProducts(response.data);
-        }
+        // One request only (the category endpoint returns the products list)
+        const url = isAll
+          ? `${API_URL}/products`
+          : `${API_URL}/products/category/${categoryNumber}`;
+        const { data } = await axios.get(url, { signal: controller.signal });
+        setProducts(extractList(data));
       } catch (err) {
+        if (axios.isCancel(err)) return;
         console.error('Error fetching category and products:', err);
-        setError('حدث خطأ أثناء تحميل المنتجات. حاولي مرة أخرى.');
+        setError('Something went wrong while loading the products. Please try again.');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    fetchCategoryAndProducts();
-  }, [categoryNumber]);
+    fetchProducts();
+    return () => controller.abort();
+  }, [categoryNumber, isAll, reloadKey]);
 
-  // الترتيب بيتحسب من الـ products مباشرة، من غير state إضافي
+  // Sorting is computed straight from products, no extra state
   const sortedProducts = useMemo(() => {
     const arr = [...products];
     if (sortOption === 'priceLowToHigh') arr.sort((a, b) => a.price - b.price);
@@ -53,47 +83,132 @@ const CategoryPage = () => {
     return arr;
   }, [products, sortOption]);
 
+  const showEmpty = !loading && !error && sortedProducts.length === 0;
+
   return (
-    <div className="container category-page">
-      <header className="category-header">
-        <h1 className="category-title">{categoryName}</h1>
+    <section className="category-page">
+      {/* ===== Page header ===== */}
+      <Container fluid className="px-3 px-md-4">
+        <div className="cp-hero">
+          <div className="cp-blob cp-blob-1" />
+          <div className="cp-blob cp-blob-2" />
 
-        <div className="category-sort">
-          <label htmlFor="sort" className="category-sort-label">الترتيب</label>
-          <select
-            id="sort"
-            className="category-sort-select"
-            value={sortOption}
-            onChange={(e) => setSortOption(e.target.value)}
-          >
-            <option value="default">الترتيب الافتراضي</option>
-            <option value="priceLowToHigh">ترتيب حسب: الأقل سعراً</option>
-            <option value="priceHighToLow">ترتيب حسب: الأعلى سعراً</option>
-          </select>
-        </div>
-      </header>
+          <div className="cp-hero-inner">
+            <motion.span
+              className="cp-badge"
+              initial={{ opacity: 0, y: -16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 120, damping: 12 }}
+            >
+              {isAll ? '🛍️ Everything in one place' : '🧦 Shop by category'}
+            </motion.span>
 
-      {loading ? (
-        <p className="category-state">جارٍ التحميل...</p>
-      ) : error ? (
-        <p className="category-state category-error">{error}</p>
-      ) : sortedProducts.length > 0 ? (
-        <div className="row" id="product-list">
-          {sortedProducts.map((sock) => (
-            <SocksCard
-              key={sock._id}
-              id={sock._id}
-              image={sock.image}
-              name={sock.name}
-              deletedPrice={sock.deletedPrice}
-              currentPrice={sock.price}
-            />
-          ))}
+            <motion.h1
+              key={categoryName}
+              className="cp-title"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 130, damping: 12, delay: 0.15 }}
+            >
+              <span className="gradient-text">{categoryName}</span>
+            </motion.h1>
+
+            <motion.p
+              className="cp-subtitle"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+            >
+              Find your perfect pair, soft, colorful and ready to go.
+            </motion.p>
+          </div>
+
+          <span className="cp-float s1" aria-hidden="true">🧦</span>
+          <span className="cp-float s2" aria-hidden="true">✨</span>
+          <span className="cp-float s3" aria-hidden="true">💜</span>
         </div>
-      ) : (
-        <p className="category-state">لا توجد منتجات في هذه الفئة.</p>
-      )}
-    </div>
+      </Container>
+
+      {/* ===== Toolbar ===== */}
+      <Container fluid className="px-3 px-md-4">
+        <div className="cp-toolbar">
+          <p className="cp-count">
+            {loading || error ? '\u00A0' : (
+              <>
+                <strong>{sortedProducts.length}</strong>{' '}
+                {sortedProducts.length === 1 ? 'product' : 'products'}
+              </>
+            )}
+          </p>
+
+          <div className="cp-sort">
+            <label htmlFor="sort" className="cp-sort-label">Sort by</label>
+            <select
+              id="sort"
+              className="cp-select"
+              value={sortOption}
+              onChange={(e) => setSortOption(e.target.value)}
+            >
+              {SORT_OPTIONS.map(({ value, label }) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </Container>
+
+      {/* ===== Products ===== */}
+      <Container fluid className="px-3 px-md-4 pb-5">
+        {loading && (
+          <Row className="g-4" aria-busy="true" aria-label="Loading products">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="col-6 col-md-4 col-lg-3">
+                <div className="cp-skeleton">
+                  <div className="cp-skeleton-img" />
+                  <div className="cp-skeleton-line" />
+                  <div className="cp-skeleton-line short" />
+                </div>
+              </div>
+            ))}
+          </Row>
+        )}
+
+        {error && (
+          <div className="cp-state state-box state-error" role="alert">
+            <span className="cp-state-emoji" aria-hidden="true">😬</span>
+            <p>{error}</p>
+            <button type="button" className="cp-btn" onClick={() => setReloadKey((k) => k + 1)}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {showEmpty && (
+          <div className="cp-state state-box state-empty">
+            <span className="cp-state-emoji" aria-hidden="true">🧦</span>
+            <p>No products in this category yet.</p>
+            <Link to="/category/all" className="cp-btn">Browse all products</Link>
+          </div>
+        )}
+
+        {!loading && !error && sortedProducts.length > 0 && (
+          <Reveal key={categoryNumber}>
+            <Row id="product-list">
+              {sortedProducts.map((sock) => (
+                <SocksCard
+                  key={sock._id}
+                  id={sock._id}
+                  image={getImageUrl(sock.image)}
+                  name={sock.name}
+                  deletedPrice={sock.deletedPrice}
+                  currentPrice={sock.price}
+                />
+              ))}
+            </Row>
+          </Reveal>
+        )}
+      </Container>
+    </section>
   );
 };
 

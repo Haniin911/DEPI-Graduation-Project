@@ -1,350 +1,444 @@
+// Products.js (admin)
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import './css/Product.css';
+import Swal from 'sweetalert2';
+import { FaPen, FaTrashAlt } from 'react-icons/fa';
 import '@fortawesome/fontawesome-free/css/all.min.css';
-import Swal from 'sweetalert2'; 
+import { API_URL, getImageUrl } from '../config';
+import './css/Product.css';
+
+const initialFormState = {
+    name: '',
+    price: '',
+    deletedPrice: '',
+    image: null,
+    stock: '',
+    description: '',
+    category: '',
+};
+
+const LOW_STOCK = 5;
+
+// Supports both a plain array response and one wrapped in products/data
+const extractList = (data) =>
+    Array.isArray(data) ? data : data?.products || data?.data || [];
+
+const authHeaders = () => {
+    const token = localStorage.getItem('token');
+    return token ? { Authorization: `Bearer ${token}` } : undefined;
+};
 
 const Products = () => {
-    const initialFormState = {
-        name: '',
-        price: '',
-        deletedPrice: '',
-        image: null,
-        stock: '',
-        description: '',
-        category: '', 
-    };
-    
     const formRef = useRef(null);
+    const fileRef = useRef(null);
+
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
     const [productForm, setProductForm] = useState(initialFormState);
     const [isEditing, setIsEditing] = useState(false);
     const [currentProductId, setCurrentProductId] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
 
     useEffect(() => {
-        const fetchProducts = async () => {
+        const controller = new AbortController();
+
+        const fetchData = async () => {
             setLoading(true);
-            setError(null);
-            try {
-                const response = await fetch('http://localhost:8080/api/products');
-                if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
-                const data = await response.json();
-                setProducts(data);
-            } catch (error) {
-                setError(error.message);
-            } finally {
-                setLoading(false);
+            setError('');
+
+            // allSettled: if categories fail, the products still show (and vice versa)
+            const [prods, cats] = await Promise.allSettled([
+                axios.get(`${API_URL}/products`, { signal: controller.signal }),
+                axios.get(`${API_URL}/categories`, {
+                    signal: controller.signal,
+                    headers: authHeaders(),
+                }),
+            ]);
+
+            if (controller.signal.aborted) return;
+
+            if (prods.status === 'fulfilled') {
+                setProducts(extractList(prods.value.data));
+            } else {
+                console.error('Failed to fetch products', prods.reason);
+                setError('Something went wrong while loading the products.');
             }
+
+            if (cats.status === 'fulfilled') {
+                setCategories(extractList(cats.value.data));
+            } else {
+                console.error('Failed to fetch categories', cats.reason);
+            }
+
+            setLoading(false);
         };
 
-        const fetchCategories = async () => {
-            try {
-                const token = localStorage.getItem('token');
-                const response = await axios.get('http://localhost:8080/api/categories', {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setCategories(response.data);
-            } catch (err) {
-                console.error('Failed to fetch categories', err);
-            }
-        };
-
-        fetchProducts();
-        fetchCategories();
+        fetchData();
+        return () => controller.abort();
     }, []);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
-        setProductForm({ ...productForm, [name]: value });
+        setProductForm((prev) => ({ ...prev, [name]: value }));
     };
 
     const handleImageChange = (e) => {
-        const file = e.target.files[0];
-        setProductForm({ ...productForm, image: file });
+        const file = e.target.files[0] || null;
+        setProductForm((prev) => ({ ...prev, image: file }));
     };
 
-    const handleAddProduct = async (e) => {
-        e.preventDefault();
+    const resetForm = () => {
+        setProductForm(initialFormState);
+        setIsEditing(false);
+        setCurrentProductId(null);
+        if (fileRef.current) fileRef.current.value = '';
+    };
 
-        if (!productForm.name || !productForm.price || !productForm.stock || !productForm.deletedPrice || !productForm.category) {
-            Swal.fire('Error', 'All required fields must be filled.', 'error');
+    const buildFormData = () => {
+        const formData = new FormData();
+        formData.append('name', productForm.name);
+        formData.append('price', parseFloat(productForm.price));
+        if (productForm.deletedPrice !== '') {
+            formData.append('deletedPrice', parseFloat(productForm.deletedPrice));
+        }
+        formData.append('stock', parseInt(productForm.stock, 10));
+        formData.append('description', productForm.description);
+        formData.append('category', productForm.category);
+        if (productForm.image) formData.append('image', productForm.image);
+        return formData;
+    };
+
+    const handleAddProduct = async () => {
+        if (
+            !productForm.name ||
+            !productForm.price ||
+            !productForm.stock ||
+            !productForm.deletedPrice ||
+            !productForm.category
+        ) {
+            Swal.fire('Missing fields', 'Please fill in all the required fields.', 'error');
             return;
         }
 
-        const formData = new FormData();
-        formData.append('name', productForm.name);
-        formData.append('price', parseFloat(productForm.price)); 
-        formData.append('deletedPrice', parseFloat(productForm.deletedPrice)); 
-        formData.append('stock', parseInt(productForm.stock));    
-        formData.append('description', productForm.description);
-        formData.append('category', productForm.category); 
-        if (productForm.image) {
-            formData.append('image', productForm.image);
-        }
-
-        setSubmitting(true);
-
         try {
-            const token = localStorage.getItem('token');
-            const response = await axios.post('http://localhost:8080/api/products', formData, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    'Content-Type': 'multipart/form-data',
-                },
+            setSubmitting(true);
+            // axios sets the multipart boundary itself, so no manual Content-Type
+            const { data } = await axios.post(`${API_URL}/products`, buildFormData(), {
+                headers: authHeaders(),
             });
 
-            setProducts([...products, response.data]);
-            setProductForm(initialFormState);
-            document.getElementById('image').value = ''; 
-
-            Swal.fire('Success', 'Product added successfully!', 'success');
+            setProducts((prev) => [...prev, data]);
+            resetForm();
+            Swal.fire({ title: 'Added!', text: 'Product added successfully.', icon: 'success', confirmButtonColor: '#7209b7' });
         } catch (err) {
-            if (err.response) {
-                Swal.fire('Error', `Failed to add product: ${err.response.data.error || 'Server error'}`, 'error');
-            } else {
-                Swal.fire('Error', 'An unexpected error occurred', 'error');
-            }
+            console.error('Error adding product:', err);
+            Swal.fire(
+                'Error',
+                err.response ? `Failed to add product: ${err.response.data?.error || 'Server error'}` : 'An unexpected error occurred.',
+                'error'
+            );
         } finally {
             setSubmitting(false);
         }
+    };
+
+    const handleUpdateProduct = async () => {
+        if (!productForm.name || !productForm.price || !productForm.stock || !productForm.category) {
+            Swal.fire('Missing fields', 'Please fill in all the required fields.', 'error');
+            return;
+        }
+
+        // With a new image we send multipart, otherwise plain JSON
+        const body = productForm.image
+            ? buildFormData()
+            : {
+                  name: productForm.name,
+                  price: parseFloat(productForm.price),
+                  deletedPrice: productForm.deletedPrice === '' ? null : parseFloat(productForm.deletedPrice),
+                  stock: parseInt(productForm.stock, 10),
+                  description: productForm.description,
+                  category: productForm.category,
+              };
+
+        try {
+            setSubmitting(true);
+            const { data } = await axios.put(`${API_URL}/products/${currentProductId}`, body, {
+                headers: authHeaders(),
+            });
+
+            setProducts((prev) => prev.map((prod) => (prod._id === currentProductId ? data : prod)));
+            resetForm();
+            Swal.fire({ title: 'Updated!', text: 'Product updated successfully.', icon: 'success', confirmButtonColor: '#7209b7' });
+        } catch (err) {
+            console.error('Error updating product:', err);
+            Swal.fire(
+                'Error',
+                err.response ? `Failed to update product: ${err.response.data?.error || 'Server error'}` : 'An unexpected error occurred.',
+                'error'
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (submitting) return;
+        return isEditing ? handleUpdateProduct() : handleAddProduct();
     };
 
     const handleEditProduct = (product) => {
         setIsEditing(true);
         setCurrentProductId(product._id);
         setProductForm({
-            name: product.name,
-            price: product.price,
-            deletedPrice: product.deletedPrice,
+            name: product.name ?? '',
+            price: product.price ?? '',
+            deletedPrice: product.deletedPrice ?? '',
             image: null,
-            stock: product.stock,
-            description: product.description,
-            category: product.category,
+            stock: product.stock ?? '',
+            description: product.description ?? '',
+            // category can come back populated as an object
+            category: product.category?._id ?? product.category ?? '',
         });
-
-        // Scroll to the form
-        if (formRef.current) {
-            formRef.current.scrollIntoView({ behavior: 'smooth' });
-        }
-    };
-
-    const handleUpdateProduct = async (e) => {
-        e.preventDefault();
-        if (!productForm.name || !productForm.price || !productForm.stock || !productForm.category) {
-            Swal.fire('Error', 'All required fields must be filled.', 'error');
-            return;
-        }
-
-        let formData;
-        let headers = {
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
-        };
-
-        if (productForm.image) {
-            formData = new FormData();
-            formData.append('name', productForm.name);
-            formData.append('price', parseFloat(productForm.price));
-            formData.append('deletedPrice', parseFloat(productForm.deletedPrice));
-            formData.append('stock', parseInt(productForm.stock));
-            formData.append('description', productForm.description);
-            formData.append('category', productForm.category);
-            formData.append('image', productForm.image);
-            headers['Content-Type'] = 'multipart/form-data';  
-        } else {
-            formData = {
-                name: productForm.name,
-                price: parseFloat(productForm.price),
-                deletedPrice: parseFloat(productForm.deletedPrice),
-                stock: parseInt(productForm.stock),
-                description: productForm.description,
-                category: productForm.category,
-            };
-            headers['Content-Type'] = 'application/json';  
-        }
-
-        setSubmitting(true);
-
-        try {
-            const response = await axios.put(
-                `http://localhost:8080/api/products/${currentProductId}`,
-                formData,
-                { headers }
-            );
-
-            setProducts(products.map((prod) => (prod._id === currentProductId ? response.data : prod)));
-
-            setIsEditing(false);
-            setCurrentProductId(null);
-            setProductForm(initialFormState);
-            document.getElementById('image').value = ''; 
-
-            Swal.fire('Success', 'Product updated successfully!', 'success');
-        } catch (err) {
-            if (err.response) {
-                Swal.fire('Error', `Failed to update product: ${err.response.data.error || 'Server error'}`, 'error');
-            } else {
-                Swal.fire('Error', 'An unexpected error occurred', 'error');
-            }
-        } finally {
-            setSubmitting(false);
-        }
+        if (fileRef.current) fileRef.current.value = '';
+        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     const handleDeleteProduct = async (productId) => {
-        Swal.fire({
-            title: 'Are you sure?',
-            text: "You won't be able to revert this!",
+        const { isConfirmed } = await Swal.fire({
+            title: 'Delete this product?',
+            text: 'This cannot be undone.',
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Yes, delete it!'
-        }).then(async (result) => {
-            if (result.isConfirmed) {
-                try {
-                    const token = localStorage.getItem('token');
-                    await axios.delete(`http://localhost:8080/api/products/${productId}`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
-                    setProducts(products.filter(prod => prod._id !== productId));
-
-                    Swal.fire('Deleted!', 'Your product has been deleted.', 'success');
-                } catch (err) {
-                    Swal.fire('Error', 'Failed to delete product', 'error');
-                    console.error(err);
-                }
-            }
+            confirmButtonColor: '#ff5d8f',
+            cancelButtonColor: '#7209b7',
+            confirmButtonText: 'Delete product',
+            cancelButtonText: 'Keep it',
         });
+        if (!isConfirmed) return;
+
+        try {
+            await axios.delete(`${API_URL}/products/${productId}`, { headers: authHeaders() });
+            setProducts((prev) => prev.filter((prod) => prod._id !== productId));
+            if (productId === currentProductId) resetForm();
+            Swal.fire({ title: 'Deleted', text: 'The product was deleted.', icon: 'success', confirmButtonColor: '#7209b7' });
+        } catch (err) {
+            console.error('Error deleting product:', err);
+            Swal.fire('Error', err.response?.data?.error || 'Failed to delete the product.', 'error');
+        }
     };
 
-    const filteredProducts = products.filter(product => 
-        product.name.toLowerCase().includes(searchTerm.toLowerCase())
+    const filteredProducts = products.filter((product) =>
+        (product.name || '').toLowerCase().includes(searchTerm.trim().toLowerCase())
     );
 
-    if (loading) {
-        return <div>Loading products...</div>;
-    }
-
-    if (error) {
-        return <div className="text-danger">{error}</div>;
-    }
+    const editingProduct = products.find((p) => p._id === currentProductId);
 
     return (
-        <div className="container">
-            <h1 className='text-center mb-5'>ادارة المنتجات</h1>
-            <input
-                type="text"
-                placeholder="ابحث عن منتج..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="search-input mb-5" 
-            />
-            <h2 className='text-center mb-3'>اضف منتج جديد </h2>
-            <form ref={formRef} onSubmit={isEditing ? handleUpdateProduct : handleAddProduct} className="product-form">
-                {/* Form fields */}
-                <div className="form-group">
-                    <label htmlFor="name">اسم المنتج:</label>
-                    <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        value={productForm.name}
-                        onChange={handleInputChange}
-                        required
-                    />
+        <div className="admin-prod container my-5">
+            <div className="admin-prod-head">
+                <h1 className="gradient-text">Manage products</h1>
+                {!loading && (
+                    <span className="admin-prod-count">
+                        {products.length} {products.length === 1 ? 'product' : 'products'}
+                    </span>
+                )}
+            </div>
+
+            {/* ===== Form ===== */}
+            <form ref={formRef} onSubmit={handleSubmit} className="admin-prod-form">
+                <div className="admin-prod-form-top">
+                    <h2>{isEditing ? 'Edit product' : 'Add a new product'}</h2>
+                    {isEditing && (
+                        <button type="button" className="admin-prod-cancel" onClick={resetForm}>
+                            Cancel editing
+                        </button>
+                    )}
                 </div>
-                <div className="form-group">
-                    <label htmlFor="price">سعر المنتج:</label>
-                    <input
-                        type="number"
-                        id="price"
-                        name="price"
-                        value={productForm.price}
-                        onChange={handleInputChange}
-                        required
-                    />
+
+                <div className="admin-prod-grid">
+                    <div>
+                        <label htmlFor="name" className="form-label">Product name *</label>
+                        <input
+                            type="text"
+                            id="name"
+                            name="name"
+                            className="form-control"
+                            value={productForm.name}
+                            onChange={handleInputChange}
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="category" className="form-label">Category *</label>
+                        <select
+                            id="category"
+                            name="category"
+                            className="form-select"
+                            value={productForm.category}
+                            onChange={handleInputChange}
+                            required
+                        >
+                            <option value="">Choose a category</option>
+                            {categories.map((category) => (
+                                <option key={category._id} value={category._id}>
+                                    {category.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label htmlFor="price" className="form-label">Price (EGP) *</label>
+                        <input
+                            type="number"
+                            id="price"
+                            name="price"
+                            min="0"
+                            step="any"
+                            className="form-control"
+                            value={productForm.price}
+                            onChange={handleInputChange}
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="deletedPrice" className="form-label">
+                            Old price (EGP){!isEditing && ' *'}
+                        </label>
+                        <input
+                            type="number"
+                            id="deletedPrice"
+                            name="deletedPrice"
+                            min="0"
+                            step="any"
+                            className="form-control"
+                            value={productForm.deletedPrice}
+                            onChange={handleInputChange}
+                            required={!isEditing}
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="stock" className="form-label">Stock *</label>
+                        <input
+                            type="number"
+                            id="stock"
+                            name="stock"
+                            min="0"
+                            className="form-control"
+                            value={productForm.stock}
+                            onChange={handleInputChange}
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="image" className="form-label">Product image</label>
+                        <div className="admin-prod-file">
+                            {isEditing && editingProduct?.image && (
+                                <img src={getImageUrl(editingProduct.image)} alt="Current" />
+                            )}
+                            <input
+                                ref={fileRef}
+                                type="file"
+                                id="image"
+                                name="image"
+                                accept="image/*"
+                                className="form-control"
+                                onChange={handleImageChange}
+                            />
+                        </div>
+                        {isEditing && <small className="admin-prod-hint">Leave empty to keep the current image.</small>}
+                    </div>
+
+                    <div className="admin-prod-wide">
+                        <label htmlFor="description" className="form-label">Description</label>
+                        <textarea
+                            id="description"
+                            name="description"
+                            rows={3}
+                            className="form-control"
+                            value={productForm.description}
+                            onChange={handleInputChange}
+                        />
+                    </div>
                 </div>
-                <div className="form-group">
-                    <label htmlFor="deletedPrice">السعر القديم:</label>
-                    <input
-                        type="number"
-                        id="deletedPrice"
-                        name="deletedPrice"
-                        value={productForm.deletedPrice}
-                        onChange={handleInputChange}
-                    />
-                </div>
-                <div className="form-group">
-                    <label htmlFor="stock">الكمية المتاحة:</label>
-                    <input
-                        type="number"
-                        id="stock"
-                        name="stock"
-                        value={productForm.stock}
-                        onChange={handleInputChange}
-                        required
-                    />
-                </div>
-                <div className="form-group">
-                    <label htmlFor="description">وصف المنتج:</label>
-                    <textarea
-                        id="description"
-                        name="description"
-                        value={productForm.description}
-                        onChange={handleInputChange}
-                    />
-                </div>
-                <div className="form-group">
-                    <label htmlFor="category">الفئة:</label>
-                    <select
-                        id="category"
-                        name="category"
-                        value={productForm.category}
-                        onChange={handleInputChange}
-                        required
-                    >
-                        <option value="">اختر الفئة</option>
-                        {categories.map(category => (
-                            <option key={category._id} value={category._id}>{category.name}</option>
-                        ))}
-                    </select>
-                </div>
-                <div className="form-group">
-                    <label htmlFor="image">صورة المنتج:</label>
-                    <input
-                        type="file"
-                        id="image"
-                        name="image"
-                        onChange={handleImageChange}
-                    />
-                </div>
-                <button type="submit" className="submit-btn" disabled={submitting}>
-                    {isEditing ? 'تحديث المنتج' : 'اضف منتج'}
+
+                <button type="submit" className="btn btn-primary admin-prod-submit" disabled={submitting}>
+                    {submitting
+                        ? (isEditing ? 'Saving…' : 'Adding…')
+                        : (isEditing ? 'Save changes' : 'Add product')}
                 </button>
             </form>
-            <h2 className='text-center mb-3'>المنتجات</h2>
-            <div className="product-list">
-                {filteredProducts.length > 0 ? (
-                    filteredProducts.map(product => (
-                        <div key={product._id} className="product-card">
-                            <img src={product.image} alt={product.name} />
-                            <h3>{product.name}</h3>
-                            <p>{product.description}</p>
-                            <p>{product.price}ج.م</p>
-                            <div className="product-actions">
-                                <button className="edit-btn" onClick={() => handleEditProduct(product)}>تعديل</button>
-                                <button className="delete-btn" onClick={() => handleDeleteProduct(product._id)}>حذف</button>
+
+            {/* ===== List ===== */}
+            <div className="admin-prod-listhead">
+                <h2>Products</h2>
+                <input
+                    type="search"
+                    placeholder="Search products…"
+                    aria-label="Search products"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="form-control admin-prod-search"
+                />
+            </div>
+
+            {loading && (
+                <div className="admin-prod-status" role="status">
+                    <span className="admin-prod-spinner" aria-hidden="true" />
+                    Loading products…
+                </div>
+            )}
+
+            {error && <p className="error-message">{error}</p>}
+
+            {!loading && !error && filteredProducts.length === 0 && (
+                <p className="admin-prod-empty">
+                    {searchTerm ? 'No products match your search.' : 'No products to show yet.'}
+                </p>
+            )}
+
+            <div className="admin-prod-list">
+                {filteredProducts.map((product) => {
+                    const stock = Number(product.stock);
+                    const stockClass = stock === 0 ? 'out' : stock <= LOW_STOCK ? 'low' : 'ok';
+                    return (
+                        <article key={product._id} className="admin-prod-card">
+                            <img src={getImageUrl(product.image)} alt={product.name} loading="lazy" />
+
+                            <div className="admin-prod-body">
+                                <h3>{product.name}</h3>
+                                <p className="admin-prod-desc">{product.description}</p>
+
+                                <div className="admin-prod-meta">
+                                    <span className="admin-prod-price">
+                                        {product.price} EGP
+                                        {product.deletedPrice ? <del>{product.deletedPrice} EGP</del> : null}
+                                    </span>
+                                    <span className={`admin-prod-stock ${stockClass}`}>
+                                        {stock === 0 ? 'Out of stock' : `${stock} in stock`}
+                                    </span>
+                                </div>
+
+                                <div className="admin-prod-actions">
+                                    <button type="button" className="admin-prod-edit" onClick={() => handleEditProduct(product)}>
+                                        <FaPen aria-hidden="true" /> Edit
+                                    </button>
+                                    <button type="button" className="admin-prod-delete" onClick={() => handleDeleteProduct(product._id)}>
+                                        <FaTrashAlt aria-hidden="true" /> Delete
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                    ))
-                ) : (
-                    <p>لا توجد منتجات للعرض</p> 
-                )}
+                        </article>
+                    );
+                })}
             </div>
         </div>
     );

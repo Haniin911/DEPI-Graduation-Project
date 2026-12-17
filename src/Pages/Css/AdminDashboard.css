@@ -1,102 +1,123 @@
-/* ===== Account forms ===== */
-.account-sidebar-link {
-  display: block;
-  text-decoration: none;
+/* Css/AdminDashboard.css */
+/* Colors and fonts come from theme.css */
+
+.admin-dashboard {
+  margin: 2rem 0 3rem;
+  padding: 0 1rem;
+  color: var(--ink, #2b2140);
+  overflow-x: clip;
 }
 
-.account-sidebar-link:hover {
-  color: var(--acc-primary);
-}
-
-.account-loading {
-  padding: 3rem 1rem;
+/* ===== Banner ===== */
+.admin-banner {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 1.8rem;
+  padding: 2.5rem 2rem;
+  border-radius: 36px;
   text-align: center;
-  color: var(--acc-muted);
+  background: linear-gradient(135deg, #e0f7ff 0%, #f3e8ff 50%, #fff0f6 100%);
+  box-shadow: 0 20px 60px rgba(114, 9, 183, 0.15);
 }
 
-.account-form {
-  max-width: 520px;
+.admin-blob {
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(50px);
+  opacity: 0.55;
+  animation: adminBlob 12s ease-in-out infinite alternate;
+}
+.admin-blob-1 { width: 260px; height: 260px; background: #9be7ff; top: -90px; left: -50px; }
+.admin-blob-2 { width: 280px; height: 280px; background: #ff9ec4; bottom: -120px; right: -40px; animation-delay: -5s; }
+
+@keyframes adminBlob {
+  to { transform: translate(40px, 30px) scale(1.15); }
 }
 
-.account-field {
-  margin-bottom: 1.1rem;
+.admin-banner-inner {
+  position: relative;
+  z-index: 2;
 }
 
-.account-label {
-  display: block;
-  margin-bottom: 0.4rem;
-  font-size: 0.9rem;
+.admin-badge {
+  display: inline-block;
+  margin-bottom: 0.9rem;
+  padding: 0.45rem 1.1rem;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--purple, #7209b7);
   font-weight: 600;
-  color: var(--acc-text);
+  box-shadow: 0 4px 14px rgba(114, 9, 183, 0.15);
 }
 
-.account-required {
-  color: #dc2626;
+.admin-title {
+  margin-bottom: 0.5rem;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.1;
 }
 
-.account-input {
-  width: 100%;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--acc-border);
-  border-radius: 10px;
-  background: var(--acc-bg);
-  color: var(--acc-text);
-  font-size: 0.95rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
+.admin-subtitle {
+  margin: 0;
+  color: #5b4b78;
+  font-size: 1.15rem;
 }
 
-.account-input:focus {
-  outline: none;
-  border-color: var(--acc-primary);
-  box-shadow: 0 0 0 3px var(--acc-primary-soft);
+.admin-subtitle strong {
+  color: var(--purple, #7209b7);
 }
 
-.account-input:disabled {
-  background: #f9fafb;
-  color: var(--acc-muted);
-  cursor: not-allowed;
+.admin-wave {
+  display: inline-block;
+  transform-origin: 70% 70%;
+  animation: adminWave 2.2s ease-in-out infinite;
 }
 
-.account-hint {
-  display: block;
-  margin-top: 0.35rem;
-  font-size: 0.8rem;
-  color: var(--acc-muted);
+@keyframes adminWave {
+  0%, 60%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(16deg); }
+  20%, 40% { transform: rotate(-10deg); }
+  50% { transform: rotate(8deg); }
 }
 
-.account-divider {
-  margin: 1.5rem 0;
-  border: 0;
-  border-top: 1px solid var(--acc-border);
+.admin-float {
+  position: absolute;
+  z-index: 1;
+  font-size: 2.1rem;
+  opacity: 0.55;
+  pointer-events: none;
+  animation: adminFloat 6s ease-in-out infinite;
+}
+.admin-float.f1 { top: 18%; left: 8%; }
+.admin-float.f2 { top: 22%; right: 12%; animation-delay: -2s; font-size: 1.6rem; }
+.admin-float.f3 { bottom: 14%; right: 6%; animation-delay: -4s; }
+
+@keyframes adminFloat {
+  0%, 100% { transform: translateY(0) rotate(-10deg); }
+  50% { transform: translateY(-16px) rotate(10deg); }
 }
 
-.account-section-title {
-  margin-bottom: 1rem;
-  font-size: 1.1rem;
-  font-weight: 600;
+/* ===== Content wrapper (the Sidebar and its panels live inside) ===== */
+.admin-dashboard .main-content {
+  padding: 1.5rem;
+  border: 2px solid #fff;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 15px 40px rgba(114, 9, 183, 0.12);
 }
 
-.account-btn {
-  padding: 0.7rem 1.6rem;
-  border: 0;
-  border-radius: 10px;
-  background: var(--acc-primary);
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.1s, opacity 0.2s;
-}
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .admin-banner {
+    padding: 2rem 1.2rem;
+    border-radius: 26px;
+  }
 
-.account-btn:hover:not(:disabled) {
-  background: #4338ca;
-}
+  .admin-dashboard .main-content {
+    padding: 1rem;
+    border-radius: 22px;
+  }
 
-.account-btn:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.account-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  .admin-float.f2 { display: none; }
 }

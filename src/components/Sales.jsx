@@ -1,69 +1,148 @@
+// Sales.js (admin)
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import './css/sales.css'; // Adjust styles in this file
+import { API_URL } from '../config';
+import './css/sales.css';
+
+// MongoDB returns _id, so we support both
+const getId = (obj) => obj?._id ?? obj?.id;
+
+const formatMoney = (value) =>
+    Number(value || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+
+const formatDateTime = (iso) =>
+    iso
+        ? new Date(iso).toLocaleString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+          })
+        : '—';
+
+const PAYMENT_LABELS = {
+    cashOnDelivery: 'Cash on delivery',
+};
 
 const Sales = () => {
     const [sales, setSales] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
     useEffect(() => {
+        const controller = new AbortController();
+
         const fetchSales = async () => {
             try {
+                setLoading(true);
+                setError('');
                 const token = localStorage.getItem('token');
-                const response = await axios.get('http://localhost:8080/api/orderSubmited', {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                    }
+                const { data } = await axios.get(`${API_URL}/orderSubmited`, {
+                    signal: controller.signal,
+                    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
                 });
-
-                console.log('Fetched orders:', response.data);
-                const submittedSales = response.data; 
-                setSales(submittedSales);
+                setSales(Array.isArray(data) ? data : data.orders || data.data || []);
             } catch (err) {
-                console.error('Error fetching sales:', err.response ? err.response.data : err.message);
+                if (axios.isCancel(err)) return;
+                console.error('Error fetching sales:', err);
+                setError(err.response?.data?.error || 'Something went wrong while loading the sales.');
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
             }
         };
 
         fetchSales();
+        return () => controller.abort();
     }, []);
 
-    const totalRevenue = sales.reduce((total, sale) => total + (sale.totalAmount || 0), 0);
+    const totalRevenue = sales.reduce((total, sale) => total + Number(sale.totalAmount || 0), 0);
     const totalSales = sales.length;
+    const average = totalSales > 0 ? totalRevenue / totalSales : 0;
 
     return (
-        <div className="sales-container" style={{ textAlign: 'center' }}>
-            <h1 className='head'>نظرة عامة على المبيعات</h1>
-            <div className="summary" style={{ marginBottom: '20px' }}>
-                <h2>إجمالي الإيرادات: ج.م{totalRevenue.toFixed(2)}</h2>
-                <h3>إجمالي المبيعات: {totalSales}</h3>
-            </div>
+        <div className="sales-page container my-5">
+            <h1 className="sales-title">
+                <span className="gradient-text">Sales overview</span>
+            </h1>
 
-            <div className="sales-cards">
-                {sales.length > 0 ? (
-                    sales.map((sale, index) => (
-                        <div className="sale-card" key={sale._id}>
-                            <div className="card-header" style={{ backgroundColor: '#f0f0f0', padding: '10px', borderBottom: '1px solid #ddd' }}>
-                                <h3>الطلب رقم {index + 1}</h3> 
-                                <p><strong>إجمالي المبلغ:</strong> ج.م{sale.totalAmount || 0}</p>
-                            </div>
-                            <div className="card-body" style={{ padding: '15px' }}>
-                                <p className='pp'><strong>العميل:</strong> {sale.name || 'غير متوفر'}</p>
-                                <p className='pp'><strong>البريد الإلكتروني:</strong> {sale.email || 'غير متوفر'}</p>
-                                <p className='pp'><strong>الهاتف:</strong> {sale.phone || 'غير متوفر'}</p>
-                                <p className='pp'><strong>عنوان الشحن:</strong> {sale.address || 'غير متوفر'}</p>
-                                <p className='pp'><strong>تاريخ الطلب:</strong> {new Date(sale.orderDate).toLocaleString('ar-EG')}</p>
-                                <p className='pp'><strong>طريقة الدفع:</strong> {sale.paymentMethod || 'غير متوفر'}</p>
-                                <p className='pp'><strong>رسوم الشحن:</strong> {sale.shipping || 'غير متوفر'}</p>
-                                <p className='pp'><strong>المنتجات:</strong> {sale.products && sale.products.length > 0 
-                                    ? sale.products.map(p => `${p.productName} (الكمية: ${p.quantity})`).join(', ') 
-                                    : 'لا توجد منتجات متاحة'}
-                                </p>
-                            </div>
+            {loading && (
+                <div className="sales-status" role="status">
+                    <span className="sales-spinner" aria-hidden="true" />
+                    Loading sales…
+                </div>
+            )}
+
+            {error && <p className="error-message">{error}</p>}
+
+            {!loading && !error && (
+                <>
+                    <div className="sales-stats">
+                        <div className="sales-stat pink">
+                            <span className="sales-stat-label">Total revenue</span>
+                            <strong>{formatMoney(totalRevenue)} EGP</strong>
                         </div>
-                    ))
-                ) : (
-                    <p>لا توجد طلبات مقدمة متاحة.</p>
-                )}
-            </div>
+                        <div className="sales-stat blue">
+                            <span className="sales-stat-label">Confirmed orders</span>
+                            <strong>{totalSales}</strong>
+                        </div>
+                        <div className="sales-stat mint">
+                            <span className="sales-stat-label">Average order</span>
+                            <strong>{formatMoney(average)} EGP</strong>
+                        </div>
+                    </div>
+
+                    {sales.length === 0 ? (
+                        <p className="sales-empty">No confirmed orders yet.</p>
+                    ) : (
+                        <div className="sales-cards">
+                            {sales.map((sale, index) => {
+                                const saleId = getId(sale);
+                                const shortId = saleId ? String(saleId).slice(-6).toUpperCase() : index + 1;
+                                return (
+                                    <article className="sale-card" key={saleId ?? index}>
+                                        <header className="sale-head">
+                                            <div>
+                                                <h2 className="sale-id" title={saleId}>Order #{shortId}</h2>
+                                                <span className="sale-date">{formatDateTime(sale.orderDate)}</span>
+                                            </div>
+                                            <strong className="sale-total">{formatMoney(sale.totalAmount)} EGP</strong>
+                                        </header>
+
+                                        <dl className="sale-details">
+                                            <div><dt>Customer</dt><dd>{sale.name || 'N/A'}</dd></div>
+                                            <div><dt>Email</dt><dd>{sale.email || 'N/A'}</dd></div>
+                                            <div><dt>Phone</dt><dd>{sale.phone || 'N/A'}</dd></div>
+                                            <div><dt>Shipping address</dt><dd>{sale.address || 'N/A'}</dd></div>
+                                        </dl>
+
+                                        <ul className="sale-products">
+                                            {sale.products?.length > 0 ? (
+                                                sale.products.map((p, i) => (
+                                                    <li key={getId(p?.product) ?? p.productName ?? i}>
+                                                        <span>{p?.product?.name ?? p.productName ?? p.name}</span>
+                                                        <em>× {p.quantity}</em>
+                                                    </li>
+                                                ))
+                                            ) : (
+                                                <li>No products listed.</li>
+                                            )}
+                                        </ul>
+
+                                        <footer className="sale-foot">
+                                            <span>{PAYMENT_LABELS[sale.paymentMethod] ?? (sale.paymentMethod || 'N/A')}</span>
+                                            <span>Shipping {sale.shipping ?? 0} EGP</span>
+                                        </footer>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    )}
+                </>
+            )}
         </div>
     );
 };

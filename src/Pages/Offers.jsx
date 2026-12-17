@@ -1,9 +1,11 @@
 // Offer.js
 import React, { useEffect, useMemo, useState } from 'react';
+import './Css/Offer.css';
 import { Container, Row } from 'react-bootstrap';
 import axios from 'axios';
 import OfferCard from '../components/offerCard';
 import { API_URL, getImageUrl } from '../config';
+import { Reveal } from '../components/MotionKit';
 
 const OFFERS_CATEGORY = 17;
 
@@ -28,9 +30,9 @@ export default function Offer() {
             } catch (err) {
                 if (axios.isCancel(err)) return;
                 console.error('Error fetching offers:', err);
-                setError('حدث خطأ أثناء تحميل العروض. حاول مرة أخرى.');
+                setError('Something went wrong while loading the offers. Please try again.');
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         };
 
@@ -46,32 +48,50 @@ export default function Offer() {
     }, [offers, sort]);
 
     return (
-        <>
-            <div>
-                <Container fluid>
-                    <div className="row mb-4">
-                        <div className="col-md-6">
-                            <label htmlFor="sort" className="form-label">الترتيب</label>
+        <section className="offers-page">
+            <Container fluid className="px-3 px-md-4">
+                <Reveal>
+                    <div className="offers-head">
+                        <h1 className="offers-title">
+                            <span className="gradient-text">Offers</span>
+                        </h1>
+                        {!loading && !error && (
+                            <span className="offers-count">
+                                {sortedOffers.length} {sortedOffers.length === 1 ? 'deal' : 'deals'}
+                            </span>
+                        )}
+
+                        <div className="offers-sort">
+                            <label htmlFor="sort" className="offers-sort-label">Sort by</label>
                             <select
                                 id="sort"
-                                className="form-select"
+                                className="form-select offers-select"
                                 value={sort}
                                 onChange={(e) => setSort(e.target.value)}
                             >
-                                <option value="default">الترتيب الافتراضي</option>
-                                <option value="priceLowToHigh">ترتيب حسب: الأقل سعراً</option>
-                                <option value="priceHighToLow">ترتيب حسب: الأعلى سعراً</option>
+                                <option value="default">Default</option>
+                                <option value="priceLowToHigh">Price: low to high</option>
+                                <option value="priceHighToLow">Price: high to low</option>
                             </select>
                         </div>
                     </div>
-                </Container>
-            </div>
+                </Reveal>
 
-            <Container className="h-100">
-                {loading && <p className="text-center">جاري التحميل...</p>}
-                {error && <p className="text-center text-danger">{error}</p>}
+                {loading && (
+                    <div className="offers-status" role="status">
+                        <span className="offers-spinner" aria-hidden="true" />
+                        Loading offers…
+                    </div>
+                )}
+
+                {error && <p className="error-message">{error}</p>}
+
                 {!loading && !error && sortedOffers.length === 0 && (
-                    <p className="text-center">لا توجد عروض حالياً.</p>
+                    <div className="offers-empty">
+                        <div className="offers-empty-icon" aria-hidden="true">%</div>
+                        <h2>No offers right now</h2>
+                        <p>New deals land here often, so check back soon.</p>
+                    </div>
                 )}
 
                 <Row className="text-center g-4">
@@ -87,6 +107,6 @@ export default function Offer() {
                     ))}
                 </Row>
             </Container>
-        </>
+        </section>
     );
 }

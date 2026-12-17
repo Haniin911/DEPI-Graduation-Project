@@ -1,14 +1,16 @@
 // FavPage.js
 import React from 'react';
+import './Css/FavPage.css';
 import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { removeFavorite } from '../Rtk/Slices/favSlice';
+import { Reveal, StaggerGrid, StaggerItem } from '../components/MotionKit';
 
 const formatDate = (iso) =>
   iso
-    ? new Date(iso).toLocaleDateString('ar-EG', {
+    ? new Date(iso).toLocaleDateString('en-US', {
         year: 'numeric',
-        month: 'long',
+        month: 'short',
         day: 'numeric',
       })
     : '—';
@@ -22,65 +24,58 @@ export default function FavPage() {
   };
 
   return (
-    <section className="fav mt-5">
+    <section className="fav">
       <div className="container">
+        <Reveal>
+          <h1 className="fav-head">
+            <span className="gradient-text">Your favorites</span>
+            {favoriteItems.length > 0 && (
+              <span className="fav-count">
+                {favoriteItems.length} {favoriteItems.length === 1 ? 'item' : 'items'}
+              </span>
+            )}
+          </h1>
+        </Reveal>
+
         {favoriteItems.length === 0 ? (
-          <p className="fs-5 text-center">لم تتم إضافة أي منتجات إلى المفضلة بعد.</p>
-        ) : (
-          <>
-            {/* عناوين الأعمدة مرة واحدة بدل ما تتكرر مع كل منتج */}
-            <div className="row g-3 d-none d-lg-flex fw-bold border-bottom pb-2 mb-3">
-              <div className="col-lg-3">المنتج</div>
-              <div className="col-lg-3">اسم المنتج</div>
-              <div className="col-lg-3">السعر</div>
-              <div className="col-lg-3">تاريخ الإضافة</div>
+          <Reveal>
+            <div className="fav-empty">
+              <div className="fav-empty-icon" aria-hidden="true">♡</div>
+              <h2>No favorites yet</h2>
+              <p>Tap the heart on any pair of socks and it will show up here.</p>
+              <Link to="/" className="btn btn-primary fav-empty-btn">
+                Browse socks
+              </Link>
             </div>
-
+          </Reveal>
+        ) : (
+          <StaggerGrid className="fav-list">
             {favoriteItems.map((item) => (
-              <div
-                key={item.id}
-                className="row g-3 align-items-center justify-content-between border-bottom pb-3 mb-3"
-              >
-                <div className="col-md-6 col-lg-3">
-                  <div className="d-flex align-items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => handleRemove(item.id)}
-                      className="btn_exit p-1"
-                      aria-label="إزالة من المفضلة"
-                    >
-                      x
-                    </button>
-                    <Link to={`/product/${item.id}`}>
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        loading="lazy"
-                        style={{ width: '90px', height: '90px', objectFit: 'cover' }}
-                      />
-                    </Link>
-                  </div>
-                </div>
+              <StaggerItem key={item.id} className="fav-item">
+                <Link to={`/product/${item.id}`} className="fav-thumb">
+                  <img src={item.image} alt={item.name} loading="lazy" />
+                </Link>
 
-                <div className="col-md-6 col-lg-3">
-                  <h4 className="d-lg-none">اسم المنتج</h4>
-                  <Link to={`/product/${item.id}`} className="productname">
+                <div className="fav-info">
+                  <Link to={`/product/${item.id}`} className="fav-name">
                     {item.name}
                   </Link>
+                  <span className="fav-date">Added {formatDate(item.addedAt)}</span>
                 </div>
 
-                <div className="col-md-6 col-lg-3">
-                  <h4 className="d-lg-none">السعر</h4>
-                  <span>{item.currentPrice} جنيه</span>
-                </div>
+                <span className="fav-price">{item.currentPrice} EGP</span>
 
-                <div className="col-md-6 col-lg-3">
-                  <h4 className="d-lg-none">تاريخ الإضافة</h4>
-                  <p className="mb-0">{formatDate(item.addedAt)}</p>
-                </div>
-              </div>
+                <button
+                  type="button"
+                  onClick={() => handleRemove(item.id)}
+                  className="fav-remove"
+                  aria-label={`Remove ${item.name} from favorites`}
+                >
+                  ×
+                </button>
+              </StaggerItem>
             ))}
-          </>
+          </StaggerGrid>
         )}
       </div>
     </section>
