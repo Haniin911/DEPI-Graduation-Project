@@ -14,7 +14,7 @@ import {
 import { motion } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import axios from 'axios';
-import ShoeCard from '../components/ShoeCard';
+import SocksCard from '../components/SocksCard';
 import { Reveal } from '../components/MotionKit';
 import { addProduct } from '../Rtk/Slices/CartSlice';
 import { API_URL, getImageUrl } from '../config';
@@ -76,7 +76,7 @@ export default function ProductDetails() {
                 console.error('Error fetching product:', err);
                 setError('Something went wrong while loading the product details.');
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         };
 
@@ -87,7 +87,7 @@ export default function ProductDetails() {
     // Fetch related products (a failure here never blocks the page)
     const category = product?.category;
     useEffect(() => {
-        if (!category) return;
+        if (category === undefined || category === null || category === '') return;
         const controller = new AbortController();
 
         const loadRelated = async () => {
@@ -112,13 +112,16 @@ export default function ProductDetails() {
     // Clear the "Added" timer on unmount
     useEffect(() => () => clearTimeout(addedTimer.current), []);
 
+    const outOfStock = product ? Number(product.stock) === 0 : false;
+
     const handleAddToCart = () => {
-        if (!product) return;
+        if (!product || outOfStock) return;
         dispatch(
             addProduct({
                 id: product._id,
                 name: product.name,
-                price: product.price,
+                // the cart keeps its own "price" key; the value comes from newPrice
+                price: product.newPrice,
                 image: product.image,
             })
         );
@@ -187,9 +190,11 @@ export default function ProductDetails() {
     }
 
     const rating = Number(product.rating) || 0;
+    const currentPrice = Number(product.newPrice);
+    const oldPrice = Number(product.deletedPrice);
     const discount =
-        product.deletedPrice > product.price
-            ? Math.round((1 - product.price / product.deletedPrice) * 100)
+        oldPrice > currentPrice && currentPrice >= 0
+            ? Math.round((1 - currentPrice / oldPrice) * 100)
             : 0;
     const activeRating = hoverRating || customerRating;
 
@@ -232,8 +237,8 @@ export default function ProductDetails() {
                                 </div>
 
                                 <p className="pd-price">
-                                    <span className="pd-price-now">EGP {product.price}</span>
-                                    {product.deletedPrice && (
+                                    <span className="pd-price-now">EGP {product.newPrice}</span>
+                                    {oldPrice > 0 && (
                                         <del className="pd-price-old">EGP {product.deletedPrice}</del>
                                     )}
                                 </p>
@@ -242,8 +247,11 @@ export default function ProductDetails() {
                                     type="button"
                                     className={`pd-cart-btn ${added ? 'added' : ''}`}
                                     onClick={handleAddToCart}
+                                    disabled={outOfStock}
                                 >
-                                    {added ? (
+                                    {outOfStock ? (
+                                        'Out of stock'
+                                    ) : added ? (
                                         <><FaCheck /> Added to cart!</>
                                     ) : (
                                         <><FaShoppingCart /> Add to cart</>
@@ -318,14 +326,16 @@ export default function ProductDetails() {
 
                         {relatedProducts.length > 0 ? (
                             <Row className="g-4" id="product-list">
-                                {relatedProducts.map((item) => (
-                                    <ShoeCard
+                                {relatedProducts.map((item, index) => (
+                                    <SocksCard
                                         key={item._id}
                                         id={item._id}
-                                        image={getImageUrl(item.image)}
+                                        image={item.image}
                                         name={item.name}
+                                        newPrice={item.newPrice}
                                         deletedPrice={item.deletedPrice}
-                                        currentPrice={item.price}
+                                        stock={item.stock}
+                                        index={index}
                                     />
                                 ))}
                             </Row>

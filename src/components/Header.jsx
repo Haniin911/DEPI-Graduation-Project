@@ -1,9 +1,9 @@
 // Header.js
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import './css/Header.css';
 import { useDispatch, useSelector } from 'react-redux';
 import { Navbar, Nav, NavDropdown, Container } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FaShoppingCart, FaHeart, FaUser, FaTimes, FaPlus, FaMinus } from 'react-icons/fa';
 import { increaseQuantity, decreaseQuantity, removeProduct } from '../Rtk/Slices/CartSlice';
 import { Wiggle } from './MotionKit';
@@ -59,6 +59,7 @@ const MENUS = [
 
 const Header = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const cartItems = useSelector((state) => state.cart.cartItems);
   const total = useSelector((state) => state.cart.total);
   const currentUser = useSelector((state) => state.auth.user);
@@ -71,6 +72,34 @@ const Header = () => {
   // الشحن: مجاني لو العرض شغال أو الإجمالي وصل الحد، ومفيش شحن لسلة فاضية
   const shipping = isEmpty || isOfferActivated || total >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FEE;
   const totalWithShipping = useMemo(() => total + shipping, [total, shipping]);
+
+  // قفل مودال السلة بشكل صحيح (بيشيل الـ backdrop والـ modal-open) وبعدين التنقل
+  const closeCartModal = useCallback(() => {
+    const el = document.getElementById('cart');
+    const modal = window.bootstrap?.Modal.getInstance(el);
+    if (modal) {
+      modal.hide();
+    } else {
+      // احتياطي لو bootstrap مش متاح على window
+      el?.classList.remove('show');
+      el?.setAttribute('aria-hidden', 'true');
+      if (el) el.style.display = 'none';
+      document.body.classList.remove('modal-open');
+      document.body.style.removeProperty('overflow');
+      document.body.style.removeProperty('padding-right');
+      document.querySelectorAll('.modal-backdrop').forEach((b) => b.remove());
+    }
+  }, []);
+
+  const goToCheckout = useCallback(
+    (e) => {
+      e.preventDefault();
+      if (isEmpty) return;
+      closeCartModal();
+      navigate('/OrderedForm');
+    },
+    [isEmpty, closeCartModal, navigate]
+  );
 
   return (
     <>
@@ -134,7 +163,6 @@ const Header = () => {
             </Navbar.Collapse>
 
             <div className="nav-icons">
-              {/* زرار بدل Link من غير "to" (ده كان بيعمل مشاكل في react-router) */}
               <button
                 type="button"
                 className="icon-btn icon-cart"
@@ -254,15 +282,16 @@ const Header = () => {
                 </div>
               </div>
 
-              <Link
-                to="/OrderedForm"
+              {/* زرار Checkout: بيقفل المودال الأول وبعدين بينتقل */}
+              <a
+                href="/OrderedForm"
                 className={`btn-checkout ${isEmpty ? 'disabled' : ''}`}
                 aria-disabled={isEmpty}
                 tabIndex={isEmpty ? -1 : undefined}
-                data-bs-dismiss="modal"
+                onClick={goToCheckout}
               >
                 Checkout →
-              </Link>
+              </a>
 
               <div className="text-center mt-3">
                 <Link to="/category/all" className="cart-continue" data-bs-dismiss="modal">

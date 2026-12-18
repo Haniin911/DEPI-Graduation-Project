@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import axios from 'axios';
 import SocksCard from '../components/SocksCard';
 import { Reveal } from '../components/MotionKit';
-import { API_URL, getImageUrl } from '../config';
+import { API_URL } from '../config';
 import './Css/CategoryPage.css';
 
 // Category names (same ids used in the Header menus)
@@ -76,10 +76,11 @@ const CategoryPage = () => {
   }, [categoryNumber, isAll, reloadKey]);
 
   // Sorting is computed straight from products, no extra state
+  // (the price field in the Product model is newPrice)
   const sortedProducts = useMemo(() => {
     const arr = [...products];
-    if (sortOption === 'priceLowToHigh') arr.sort((a, b) => a.price - b.price);
-    if (sortOption === 'priceHighToLow') arr.sort((a, b) => b.price - a.price);
+    if (sortOption === 'priceLowToHigh') arr.sort((a, b) => a.newPrice - b.newPrice);
+    if (sortOption === 'priceHighToLow') arr.sort((a, b) => b.newPrice - a.newPrice);
     return arr;
   }, [products, sortOption]);
 
@@ -193,15 +194,17 @@ const CategoryPage = () => {
 
         {!loading && !error && sortedProducts.length > 0 && (
           <Reveal key={categoryNumber}>
-            <Row id="product-list">
-              {sortedProducts.map((sock) => (
+            <Row id="product-list" className="g-4">
+              {sortedProducts.map((sock, index) => (
                 <SocksCard
                   key={sock._id}
                   id={sock._id}
-                  image={getImageUrl(sock.image)}
+                  image={sock.image}
                   name={sock.name}
+                  newPrice={sock.newPrice}
                   deletedPrice={sock.deletedPrice}
-                  currentPrice={sock.price}
+                  stock={sock.stock}
+                  index={index}
                 />
               ))}
             </Row>

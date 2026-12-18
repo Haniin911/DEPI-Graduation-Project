@@ -1,7 +1,6 @@
 // App.js
 import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import FloatingSocks from './components/FloatingSocks';
@@ -36,40 +35,38 @@ function AnimatedRoutes() {
   const location = useLocation();
 
   return (
-    <AnimatePresence mode="wait">
-      <PageTransition key={location.pathname}>
-        <Routes location={location}>
-          <Route path="/category/:categoryNumber" element={<CategoryPage />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/fav" element={<FavPage />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/" element={<HomePage />} />
-          <Route path="/men-shoe" element={<MenShoe />} />
-          <Route path="/product/:id" element={<ProductDetails />} />
-          <Route path="/offers" element={<Offers />} />
+    <PageTransition key={location.pathname}>
+      <Routes location={location}>
+        <Route path="/category/:categoryNumber" element={<CategoryPage />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/fav" element={<FavPage />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/men-shoe" element={<MenShoe />} />
+        <Route path="/product/:id" element={<ProductDetails />} />
+        <Route path="/offers" element={<Offers />} />
 
-          {/* Protected Routes for Admin */}
-          <Route path="/admin-dashboard" element={<ProtectedRoute requiredRole="admin" />}>
-            <Route index element={<AdminDashboard />} />
-            <Route path="category" element={<Categories />} />
-            <Route path="product" element={<Products />} />
-            <Route path="user" element={<Users />} />
-            <Route path="sales" element={<Sales />} />
-            <Route path="ordersAdmin" element={<OrderAdmin />} />
-          </Route>
+        {/* Protected Routes for Admin */}
+        <Route path="/admin-dashboard" element={<ProtectedRoute requiredRole="admin" />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="category" element={<Categories />} />
+          <Route path="product" element={<Products />} />
+          <Route path="user" element={<Users />} />
+          <Route path="sales" element={<Sales />} />
+          <Route path="ordersAdmin" element={<OrderAdmin />} />
+        </Route>
 
-          {/* Protected Routes for Authenticated Users */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/OrderedForm" element={<OrderedForm />} />
-            <Route path="/account/orders" element={<Orders />} />
-            <Route path="/account/AccountDetails" element={<AccountDetails />} />
-            <Route path="/account/address" element={<Address />} />
-            <Route path="/account" element={<Account />} />
-          </Route>
-        </Routes>
-      </PageTransition>
-    </AnimatePresence>
+        {/* Protected Routes for Authenticated Users */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/OrderedForm" element={<OrderedForm />} />
+          <Route path="/account/orders" element={<Orders />} />
+          <Route path="/account/AccountDetails" element={<AccountDetails />} />
+          <Route path="/account/address" element={<Address />} />
+          <Route path="/account" element={<Account />} />
+        </Route>
+      </Routes>
+    </PageTransition>
   );
 }
 

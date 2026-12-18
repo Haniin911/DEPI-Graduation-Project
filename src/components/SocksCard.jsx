@@ -1,88 +1,79 @@
-// ChildSocks.js
-import React, { useEffect, useMemo, useState } from 'react';
-import axios from 'axios';
-import SocksCard from '../components/SocksCard';
+// SocksCard.js
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { getImageUrl } from '../config';
+import './css/SocksCard.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
+const LOW_STOCK = 5;
 
-const ChildSocks = () => {
-  const [products, setProducts] = useState([]);
-  const [sort, setSort] = useState('default');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+export default function SocksCard({
+    id,
+    name,
+    image,
+    newPrice,
+    currentPrice, // legacy prop name, still accepted
+    price: priceProp, // legacy prop name, still accepted
+    deletedPrice,
+    stock,
+    index = 0,
+    // The card carries its own grid column, so it works inside any <div className="row">.
+    // Pass a different value to change how many cards fit per row (e.g. "col-6 col-lg-4").
+    colClassName = 'col-6 col-md-4 col-lg-3',
+    onAddToCart, // optional: the button only shows when this is passed
+}) {
+    const price = Number(newPrice ?? currentPrice ?? priceProp);
+    const oldPrice = Number(deletedPrice);
+    const hasDiscount = oldPrice > 0 && oldPrice > price;
+    const discount = hasDiscount ? Math.round((1 - price / oldPrice) * 100) : 0;
 
-  useEffect(() => {
-    const controller = new AbortController();
+    const stockNumber = Number(stock);
+    const outOfStock = stock !== undefined && stock !== null && stockNumber === 0;
+    const lowStock = !outOfStock && stockNumber > 0 && stockNumber <= LOW_STOCK;
 
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        setError('');
-        // عدّل الـ route والـ category حسب الباك عندك
-        const { data } = await axios.get(`${API_URL}/products`, {
-          params: { category: 'child-socks' },
-          signal: controller.signal,
-        });
-        // يدعم لو الرد array مباشرة أو جوه data/products
-        setProducts(Array.isArray(data) ? data : data.products || data.data || []);
-      } catch (err) {
-        if (axios.isCancel(err)) return;
-        console.error('Error fetching products:', err);
-        setError('حدث خطأ أثناء تحميل المنتجات. حاول مرة أخرى.');
-      } finally {
-        setLoading(false);
-      }
-    };
+    return (
+        <div className={`d-flex ${colClassName}`}>
+            <motion.article
+                className={`socks-card${outOfStock ? ' is-out' : ''}`}
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={outOfStock ? undefined : { y: -6 }}
+                transition={{ type: 'spring', stiffness: 120, damping: 16, delay: Math.min(index, 8) * 0.05 }}
+            >
+                <Link to={`/product/${id}`} className="socks-card-link" aria-label={name}>
+                    <div className="socks-card-media">
+                        <img src={getImageUrl(image)} alt={name} loading="lazy" />
 
-    fetchProducts();
-    return () => controller.abort();
-  }, []);
+                        {hasDiscount && !outOfStock && (
+                            <span className="socks-badge socks-badge-sale">-{discount}%</span>
+                        )}
+                        {outOfStock && <span className="socks-badge socks-badge-out">Out of stock</span>}
+                        {lowStock && <span className="socks-badge socks-badge-low">Only {stockNumber} left</span>}
+                    </div>
 
-  const sortedProducts = useMemo(() => {
-    const list = [...products];
-    if (sort === 'priceLowToHigh') list.sort((a, b) => a.currentPrice - b.currentPrice);
-    if (sort === 'priceHighToLow') list.sort((a, b) => b.currentPrice - a.currentPrice);
-    return list;
-  }, [products, sort]);
+                    <div className="socks-card-body">
+                        <h3 className="socks-card-name">{name}</h3>
 
-  return (
-    <div className="container">
-      <div className="row mb-4">
-        <div className="col-md-6">
-          <label htmlFor="sort" className="form-label">الترتيب</label>
-          <select
-            id="sort"
-            className="form-select"
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            <option value="default">الترتيب الافتراضي</option>
-            <option value="priceLowToHigh">ترتيب حسب: الأقل سعراً</option>
-            <option value="priceHighToLow">ترتيب حسب: الأعلى سعراً</option>
-          </select>
+                        <div className="socks-card-prices">
+                            <span className="socks-card-price">
+                                {Number.isNaN(price) ? '—' : `${price} EGP`}
+                            </span>
+                            {hasDiscount && <del className="socks-card-old">{oldPrice} EGP</del>}
+                        </div>
+                    </div>
+                </Link>
+
+                {onAddToCart && (
+                    <button
+                        type="button"
+                        className="socks-card-btn"
+                        disabled={outOfStock}
+                        onClick={() => onAddToCart({ id, name, image, newPrice: price })}
+                    >
+                        {outOfStock ? 'Out of stock' : 'Add to cart'}
+                    </button>
+                )}
+            </motion.article>
         </div>
-      </div>
-
-      {loading && <p className="text-center">جاري التحميل...</p>}
-      {error && <p className="text-center text-danger">{error}</p>}
-      {!loading && !error && sortedProducts.length === 0 && (
-        <p className="text-center">لا توجد منتجات حالياً.</p>
-      )}
-
-      <div className="row" id="product-list">
-        {sortedProducts.map((sock) => (
-          <SocksCard
-            key={sock._id || sock.id}
-            id={sock._id || sock.id}
-            name={sock.name}
-            image={sock.image}
-            deletedPrice={sock.deletedPrice}
-            currentPrice={sock.currentPrice}
-          />
-        ))}
-      </div>
-    </div>
-  );
-};
-
-export default ChildSocks;
+    );
+}

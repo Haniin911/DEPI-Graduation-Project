@@ -3,11 +3,11 @@ import React from 'react';
 import { motion } from 'framer-motion';
 
 /** انتقال بين الصفحات */
+/** انتقال بين الصفحات (من غير exit عشان ميعلّقش الصفحة الجديدة) */
 export const PageTransition = ({ children }) => (
     <motion.div
         initial={{ opacity: 0, y: 30, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: -30, scale: 0.98 }}
         transition={{ type: 'spring', stiffness: 120, damping: 16 }}
     >
         {children}

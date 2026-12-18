@@ -19,6 +19,10 @@ const initialFormState = {
 
 const LOW_STOCK = 5;
 
+// The Product model stores category as a Number, so we send the category's numeric id
+// (NOT its Mongo _id). If your Category model uses a different field name, change it here.
+const CATEGORY_KEY = 'categoryId';
+
 // Supports both a plain array response and one wrapped in products/data
 const extractList = (data) =>
     Array.isArray(data) ? data : data?.products || data?.data || [];
@@ -100,7 +104,8 @@ const Products = () => {
     const buildFormData = () => {
         const formData = new FormData();
         formData.append('name', productForm.name);
-        formData.append('price', parseFloat(productForm.price));
+        // The backend field is called newPrice
+        formData.append('newPrice', parseFloat(productForm.price));
         if (productForm.deletedPrice !== '') {
             formData.append('deletedPrice', parseFloat(productForm.deletedPrice));
         }
@@ -156,7 +161,7 @@ const Products = () => {
             ? buildFormData()
             : {
                   name: productForm.name,
-                  price: parseFloat(productForm.price),
+                  newPrice: parseFloat(productForm.price),
                   deletedPrice: productForm.deletedPrice === '' ? null : parseFloat(productForm.deletedPrice),
                   stock: parseInt(productForm.stock, 10),
                   description: productForm.description,
@@ -195,13 +200,13 @@ const Products = () => {
         setCurrentProductId(product._id);
         setProductForm({
             name: product.name ?? '',
-            price: product.price ?? '',
+            price: product.newPrice ?? '',
             deletedPrice: product.deletedPrice ?? '',
             image: null,
             stock: product.stock ?? '',
             description: product.description ?? '',
-            // category can come back populated as an object
-            category: product.category?._id ?? product.category ?? '',
+            // category is stored as a plain number on the product
+            category: product.category ?? '',
         });
         if (fileRef.current) fileRef.current.value = '';
         formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -285,7 +290,7 @@ const Products = () => {
                         >
                             <option value="">Choose a category</option>
                             {categories.map((category) => (
-                                <option key={category._id} value={category._id}>
+                                <option key={category._id} value={category[CATEGORY_KEY]}>
                                     {category.name}
                                 </option>
                             ))}
@@ -419,7 +424,7 @@ const Products = () => {
 
                                 <div className="admin-prod-meta">
                                     <span className="admin-prod-price">
-                                        {product.price} EGP
+                                        {product.newPrice} EGP
                                         {product.deletedPrice ? <del>{product.deletedPrice} EGP</del> : null}
                                     </span>
                                     <span className={`admin-prod-stock ${stockClass}`}>
