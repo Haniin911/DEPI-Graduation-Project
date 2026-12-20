@@ -1,0 +1,88 @@
+.socks-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: box-shadow var(--t) var(--ease), border-color var(--t) var(--ease);
+}
+.socks-card:hover { box-shadow: 0 10px 26px rgba(45, 42, 62, 0.07); }
+.socks-card.is-out { opacity: 0.75; }
+
+.socks-card-link { display: flex; flex-direction: column; flex: 1; color: inherit; text-decoration: none; }
+
+/* صورة على خلفية باستيل (بتتغير بين الكروت) */
+.socks-card-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--pink-soft);
+}
+.col-6:nth-child(4n + 2) .socks-card-media,
+.col-md-4:nth-child(4n + 2) .socks-card-media { background: var(--blue-soft); }
+.col-6:nth-child(4n + 3) .socks-card-media,
+.col-md-4:nth-child(4n + 3) .socks-card-media { background: var(--yellow-soft); }
+.col-6:nth-child(4n + 4) .socks-card-media,
+.col-md-4:nth-child(4n + 4) .socks-card-media { background: var(--mint-soft); }
+
+.socks-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
+}
+.socks-card:hover .socks-card-media img { transform: scale(1.04); }
+.socks-card.is-out .socks-card-media img { filter: grayscale(0.8); }
+
+.socks-badge {
+  position: absolute;
+  top: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.socks-badge-sale { left: 10px; color: var(--purple); }
+.socks-badge-out  { left: 10px; color: var(--ink-soft); }
+.socks-badge-low  { right: 10px; color: #a0701a; }
+
+.socks-card-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
+.socks-card-name {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.socks-card-prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-top: auto; }
+.socks-card-price { color: var(--ink-soft); font-size: 1rem; font-weight: 500; }
+.socks-card-old { color: #b3aebd; font-size: 0.85rem; }
+
+.socks-card-btn {
+  margin: 0 16px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--purple);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--purple);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--t) var(--ease), color var(--t) var(--ease);
+}
+.socks-card-btn:hover:not(:disabled) { background: var(--purple); color: #fff; }
+.socks-card-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media (max-width: 575px) {
+  .socks-card-body { padding: 10px 12px 12px; }
+  .socks-card-name { font-size: 0.9rem; }
+  .socks-card-btn { margin: 0 12px 12px; }
+}

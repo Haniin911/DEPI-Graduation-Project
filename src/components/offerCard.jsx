@@ -3,8 +3,8 @@ import React from 'react';
 import { FaHeart, FaRegHeart } from 'react-icons/fa';
 import './css/OffersCard.css';
 import { useDispatch, useSelector } from 'react-redux';
-import { addFavorite, removeFavorite } from '../Rtk/Slices/favSlice';
-import { addProduct } from '../Rtk/Slices/CartSlice';
+import { addFavorite, removeFavorite } from '../features/favorites/favSlice';
+import { addProduct } from '../features/cart/cartSlice';
 
 const OfferCard = ({ name, deletedPrice, currentPrice, image, id }) => {
     const dispatch = useDispatch();

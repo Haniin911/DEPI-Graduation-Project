@@ -1,0 +1,96 @@
+/* src/theme.css — هادي، دافي، وفيه لمسة لون */
+
+:root {
+  /* الأساس */
+  --ink: #2d2a3e;
+  --ink-soft: #6f6b80;
+  --bg: #fffaf6;
+  --surface: #ffffff;
+  --line: #efe8e2;
+
+  /* ألوان باستيل (نفس الأسماء القديمة عشان باقي الملفات تمشي) */
+  --pink: #e58fa9;
+  --purple: #7a5ca8;
+  --blue: #8fc1de;
+  --yellow: #f1cf7e;
+  --mint: #8fcfb4;
+
+  /* خلفيات فاتحة للأقسام والمنتجات */
+  --pink-soft: #fde8ee;
+  --blue-soft: #e4f2fa;
+  --yellow-soft: #fdf3d9;
+  --mint-soft: #e2f4ec;
+  --lilac-soft: #efe9f8;
+
+  --font-display: 'Outfit', 'Segoe UI', sans-serif;
+  --font-body: 'Outfit', 'Segoe UI', sans-serif;
+
+  --radius: 14px;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --t: 0.35s;
+}
+
+html, body, .App { direction: ltr; }
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+a { transition: color var(--t) var(--ease); }
+
+/* الأزرار: لون واحد ثابت، من غير تدرج ولا قفز */
+.btn-primary {
+  --bs-btn-bg: var(--purple);
+  --bs-btn-border-color: var(--purple);
+  --bs-btn-hover-bg: #664a91;
+  --bs-btn-hover-border-color: #664a91;
+  --bs-btn-active-bg: #5a4082;
+  --bs-btn-active-border-color: #5a4082;
+  --bs-btn-focus-shadow-rgb: 122, 92, 168;
+  --bs-btn-border-radius: 10px;
+  font-weight: 500;
+  transition: background-color var(--t) var(--ease), box-shadow var(--t) var(--ease);
+}
+
+/* الكروت: حد رفيع بدل الظل التقيل */
+.card, .form-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: none;
+  transition: box-shadow var(--t) var(--ease), border-color var(--t) var(--ease);
+}
+.card:hover { box-shadow: 0 8px 24px rgba(45, 42, 62, 0.07); }
+
+.form-control, .form-select {
+  border: 1px solid #e3dbd4;
+  border-radius: 10px;
+  padding: 0.65rem 0.9rem;
+  transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease);
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(122, 92, 168, 0.15);
+}
+
+/* حركة واحدة بس: ظهور ناعم */
+@keyframes softIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.soft-in { animation: softIn 0.6s var(--ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition-duration: 0.01ms !important; }
+}

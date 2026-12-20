@@ -1,0 +1,157 @@
+/* هادي: خلفية دافية، حد رفيع، من غير تدرجات أو ظلال تقيلة */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background: rgba(255, 250, 246, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.header .navbar { padding: 0.75rem 0; background: transparent; }
+
+/* ترتيب: لوجو - قوايم - أيقونات */
+.header .navbar > .container .brand { order: 1; }
+.header .navbar > .container .navbar-collapse { order: 2; }
+.header .navbar > .container .nav-icons { order: 3; }
+
+/* ---- Logo ---- */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.brand-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  transition: color var(--t) var(--ease);
+}
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pink);
+  transition: transform var(--t) var(--ease), background var(--t) var(--ease);
+}
+.brand:hover .brand-text { color: var(--purple); }
+.brand:hover .brand-dot { transform: scale(1.5); background: var(--purple); }
+
+/* ---- Links ---- */
+.header .nav-links { align-items: center; gap: 0.5rem; }
+
+.header .nav-links .nav-link {
+  padding: 0.5rem 1rem !important;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: color var(--t) var(--ease), background var(--t) var(--ease);
+}
+.header .nav-links .nav-link:hover,
+.header .nav-links .nav-link.active,
+.header .nav-links .nav-link.show {
+  color: var(--purple);
+  background: var(--lilac-soft);
+}
+
+/* ---- Dropdown ---- */
+.header .dropdown-menu {
+  min-width: 15rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  margin-top: 0.6rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgba(45, 42, 62, 0.08);
+}
+.header .dropdown-menu.show { animation: softIn 0.25s var(--ease) both; }
+
+.header .dropdown-item {
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 400;
+  transition: background var(--t) var(--ease), color var(--t) var(--ease);
+}
+.header .dropdown-item:hover,
+.header .dropdown-item:focus { background: var(--pink-soft); color: var(--purple); }
+.header .dropdown-item:active { background: var(--purple); color: #fff; }
+.header .dropdown-divider { border-color: var(--line); }
+
+.dropdown-note {
+  display: block;
+  padding: 0.4rem 0.85rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.header .navbar-toggler { border: 1px solid var(--line); border-radius: 10px; }
+.header .navbar-toggler:focus { box-shadow: 0 0 0 3px rgba(122, 92, 168, 0.15); }
+
+/* ---- Icons ---- */
+.nav-icons { display: flex; align-items: center; gap: 0.5rem; }
+
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background var(--t) var(--ease), color var(--t) var(--ease);
+}
+.icon-btn:hover { background: var(--lilac-soft); color: var(--purple); }
+
+.count-badge {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.link-admin {
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--mint-soft);
+  color: #2f7d62;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* ---- Mobile ---- */
+@media (max-width: 991.98px) {
+  .header .navbar > .container .brand { order: 1; margin-inline-end: auto; }
+  .header .navbar > .container .nav-icons { order: 2; }
+  .header .navbar > .container .navbar-toggler { order: 3; margin-inline-start: 0.6rem; }
+  .header .navbar > .container .navbar-collapse { order: 4; padding: 0.6rem 0 0.2rem; }
+
+  .header .nav-links { flex-direction: column; align-items: stretch; }
+  .header .nav-links .nav-link { text-align: center; }
+  .header .dropdown-menu { box-shadow: none; max-height: 50vh; }
+}

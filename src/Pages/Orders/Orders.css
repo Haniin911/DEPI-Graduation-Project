@@ -1,0 +1,57 @@
+.orders-title { margin-bottom: 1.5rem; font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
+
+.order-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  transition: box-shadow var(--t) var(--ease);
+}
+.order-card:hover { box-shadow: 0 10px 26px rgba(45, 42, 62, 0.07); }
+
+.order-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+.order-number { margin: 0; font-size: 1.15rem; }
+.order-badge { padding: 0.2rem 0.75rem; border-radius: 999px; font-size: 0.82rem; white-space: nowrap; }
+.order-badge.done { background: var(--mint-soft); color: #2f7d62; }
+.order-badge.wait { background: var(--yellow-soft); color: #8a6100; }
+
+.order-items { flex-grow: 1; margin: 0 0 0.9rem; padding: 0; list-style: none; }
+.order-items li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
+.order-items li em { color: var(--ink-soft); font-style: normal; white-space: nowrap; }
+
+.order-total { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1rem; }
+.order-total strong { font-size: 1.1rem; }
+
+.order-delete {
+  width: 100%;
+  padding: 0.55rem 1rem;
+  border: 1px solid #d98a9b;
+  border-radius: 10px;
+  background: transparent;
+  color: #a13f58;
+  transition: background var(--t) var(--ease);
+}
+.order-delete:hover:not(:disabled) { background: var(--pink-soft); }
+.order-delete:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.order-note { margin: 0.7rem 0 0; color: var(--ink-soft); font-size: 0.88rem; }
+.order-note.success { margin-top: 0; padding: 0.6rem 0.9rem; border-radius: 12px; background: var(--mint-soft); color: #2f7d62; }
+
+.orders-status { padding: 1.5rem 0; color: var(--ink-soft); }
+.orders-page .error-message { padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 12px; background: var(--pink-soft); color: #a13f58; }
+
+.orders-empty { max-width: 440px; padding: 2.25rem 2rem; border-radius: 20px; background: var(--blue-soft); text-align: center; }
+.orders-empty h2 { margin-bottom: 0.4rem; font-size: 1.4rem; }
+.orders-empty p { margin-bottom: 1.25rem; color: var(--ink-soft); }
+.orders-btn {
+  display: inline-block;
+  padding: 0.6rem 1.6rem;
+  border-radius: 999px;
+  background: var(--purple);
+  color: #fff;
+  text-decoration: none;
+}
+.orders-btn:hover { background: #664a91; color: #fff; }
