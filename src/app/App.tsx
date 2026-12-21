@@ -4,7 +4,7 @@ import Header from '../components/layout/Header/Header';
 import Footer from '../components/layout/Footer';
 import Contact from '../Pages/Contact/Contact';
 import HomePage from '../Pages/HomePage/HomePage';
-import CategoryPage from '../Pages/CategoryPage/CategoryPage';
+import CategoryPage from '..CategoryPage/CategoryPage';
 import ProductDetails from '../Pages/ProductDetails/ProductDetails';
 import Login from '../Pages/Login/Login';
 import Register from '../Pages/Register/Register';
