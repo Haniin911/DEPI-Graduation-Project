@@ -52,6 +52,8 @@
 .pd-price-old { color: #b3aebd; font-size: 1.15rem; }
 
 /* ===== الأزرار ===== */
+.pd-actions { display: flex; gap: 0.7rem; }
+
 .pd-cart-btn,
 .pd-btn {
   display: inline-flex;
@@ -67,12 +69,28 @@
   text-decoration: none;
   transition: background var(--t) var(--ease);
 }
-.pd-cart-btn { width: 100%; padding: 0.95rem 1.8rem; font-size: 1.05rem; }
+.pd-cart-btn { flex: 1; padding: 0.95rem 1.8rem; font-size: 1.05rem; }
 .pd-cart-btn:hover:not(:disabled),
 .pd-btn:hover:not(:disabled) { background: #664a91; color: #fff; }
 .pd-cart-btn.added { background: #5fae92; }
 .pd-cart-btn:disabled,
 .pd-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.pd-fav-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: color var(--t) var(--ease), background var(--t) var(--ease);
+}
+.pd-fav-btn:hover { background: var(--pink-soft); color: var(--pink); }
+.pd-fav-btn.on { background: var(--pink-soft); color: var(--pink); }
 
 /* ===== المميزات ===== */
 .pd-feature { height: 100%; padding: 1rem 0.5rem; border-radius: var(--radius); text-align: center; }
@@ -84,7 +102,6 @@
 
 /* ===== الأقسام ===== */
 .pd-section { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
-.pd-related { padding-top: 2rem; }
 .pd-section-title { margin-bottom: 1.2rem; font-size: 1.4rem; }
 .pd-description { margin: 0; max-width: 46rem; color: var(--ink-soft); font-size: 1.05rem; line-height: 1.8; white-space: pre-line; }
 .pd-muted { color: var(--ink-soft); }
@@ -98,6 +115,7 @@
   color: #e4e0ea;
   font-size: 1.8rem;
   line-height: 1;
+  cursor: pointer;
   transition: color 0.15s;
 }
 .pd-rate-star.on { color: #e9b44c; }

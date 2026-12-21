@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Container, Row, Col } from 'react-bootstrap';
 import {
-  FaStar, FaMedal, FaTruck, FaExchangeAlt, FaShoppingCart, FaCheck, FaArrowLeft,
+  FaStar, FaMedal, FaTruck, FaExchangeAlt, FaShoppingCart, FaCheck, FaArrowLeft, FaHeart, FaRegHeart,
 } from 'react-icons/fa';
 import axios from 'axios';
 import SocksCard from 'components/common/SocksCard/SocksCard';
 import { addProduct } from 'features/cart/cartSlice';
-import { useAppDispatch } from 'app/hooks';
+import { addFavorite, removeFavorite } from 'features/favorites/favSlice';
+import { useAppDispatch, useAppSelector } from 'app/hooks';
 import { API_URL, getImageUrl } from 'services/config';
 import { extractList } from 'utils/extractList';
 import type { Product } from 'types/product';
@@ -36,6 +37,11 @@ export default function ProductDetails() {
   const [submittingRating, setSubmittingRating] = useState(false);
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
   const [ratingError, setRatingError] = useState('');
+
+  // كل الـ hooks لازم تبقى فوق أي return شرطي
+  const isFav = useAppSelector((state) =>
+    state.favorites.favoriteItems.some((item) => item.id === id)
+  );
 
   const fetchProduct = useCallback(
     async (signal?: AbortSignal): Promise<Product> => {
@@ -114,6 +120,23 @@ export default function ProductDetails() {
     setAdded(true);
     clearTimeout(addedTimer.current);
     addedTimer.current = setTimeout(() => setAdded(false), 1800);
+  };
+
+  const toggleFav = () => {
+    if (!product) return;
+    if (isFav) {
+      dispatch(removeFavorite(product._id));
+    } else {
+      dispatch(
+        addFavorite({
+          id: product._id,
+          name: product.name,
+          image: getImageUrl(product.image),
+          currentPrice: product.newPrice,
+          addedAt: new Date().toISOString(),
+        })
+      );
+    }
   };
 
   const submitRating = async () => {
@@ -208,20 +231,32 @@ export default function ProductDetails() {
                 {oldPrice > 0 && <del className="pd-price-old">EGP {product.deletedPrice}</del>}
               </p>
 
-              <button
-                type="button"
-                className={`pd-cart-btn ${added ? 'added' : ''}`}
-                onClick={handleAddToCart}
-                disabled={outOfStock}
-              >
-                {outOfStock ? (
-                  'Out of stock'
-                ) : added ? (
-                  <><FaCheck /> Added to cart</>
-                ) : (
-                  <><FaShoppingCart /> Add to cart</>
-                )}
-              </button>
+              <div className="pd-actions">
+                <button
+                  type="button"
+                  className={`pd-cart-btn ${added ? 'added' : ''}`}
+                  onClick={handleAddToCart}
+                  disabled={outOfStock}
+                >
+                  {outOfStock ? (
+                    'Out of stock'
+                  ) : added ? (
+                    <><FaCheck /> Added to cart</>
+                  ) : (
+                    <><FaShoppingCart /> Add to cart</>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  className={`pd-fav-btn ${isFav ? 'on' : ''}`}
+                  onClick={toggleFav}
+                  aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                  aria-pressed={isFav}
+                >
+                  {isFav ? <FaHeart /> : <FaRegHeart />}
+                </button>
+              </div>
 
               <Row className="g-3 mt-2">
                 {FEATURES.map(({ icon, label, tone }) => (

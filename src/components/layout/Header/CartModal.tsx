@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FaTimes, FaPlus, FaMinus } from 'react-icons/fa';
 import { useAppDispatch, useAppSelector } from 'app/hooks';
 import { increaseQuantity, decreaseQuantity, removeProduct } from 'features/cart/cartSlice';
-// import './CartModal.css';
+import './CartModal.css';
 
 const FREE_SHIPPING_FROM = 350;
 const SHIPPING_FEE = 40;

@@ -1,14 +1,18 @@
 const express = require('express');
 const router = express.Router();
 const offerController = require('../controllers/offerController');
-// Images stay in memory and go to Cloudinary (see offerController),
-// nothing is written to disk because Vercel's file system is read-only.
-const upload = require('../middlewares/uploads');
 
-// Routes
-router.post('/offers', upload.single('image'), offerController.createOffer);
+// انسخي الـ require دول بنفس الأسماء والمسارات من ملف productRoutes عندك.
+// اللي تحت أسماء مفترضة مني.
+const upload = require('../middleware/upload');
+const { protect, adminOnly } = require('../middleware/auth');
+
+// العرض متاح للكل
 router.get('/offers', offerController.getAllOffers);
-router.put('/offers/:id', upload.single('image'), offerController.updateOffer);
-router.delete('/offers/:id', offerController.deleteOffer);
+
+// الباقي للأدمن بس
+router.post('/offers', protect, adminOnly, upload.single('image'), offerController.createOffer);
+router.put('/offers/:id', protect, adminOnly, upload.single('image'), offerController.updateOffer);
+router.delete('/offers/:id', protect, adminOnly, offerController.deleteOffer);
 
 module.exports = router;

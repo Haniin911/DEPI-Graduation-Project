@@ -9,6 +9,7 @@ const TABS = [
   { to: '/admin-dashboard/product', label: 'Products', end: false },
   { to: '/admin-dashboard/category', label: 'Categories', end: false },
   { to: '/admin-dashboard/user', label: 'Users', end: false },
+  { to: '/admin-dashboard/offers', label: 'Offers', end: false },
 ];
 
 export default function AdminLayout() {

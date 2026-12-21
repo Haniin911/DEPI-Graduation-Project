@@ -7,6 +7,7 @@ const CARDS = [
   { to: '/admin-dashboard/product', title: 'Products', text: 'Add, edit and remove products.', tone: 'yellow' },
   { to: '/admin-dashboard/category', title: 'Categories', text: 'Manage the shop categories.', tone: 'mint' },
   { to: '/admin-dashboard/user', title: 'Users', text: 'See who signed up.', tone: 'lilac' },
+  { to: '/admin-dashboard/offers', title: 'Offers', text: 'Add and edit special offers.', tone: 'yellow' },
 ];
 
 export default function AdminDashboard() {

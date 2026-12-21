@@ -49,7 +49,7 @@
 }
 .socks-badge-sale { left: 10px; color: var(--purple); }
 .socks-badge-out  { left: 10px; color: var(--ink-soft); }
-.socks-badge-low  { right: 10px; color: #a0701a; }
+.socks-badge-low { right: auto; left: 10px; top: 44px; }
 
 .socks-card-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
 .socks-card-name {
@@ -80,6 +80,26 @@
 }
 .socks-card-btn:hover:not(:disabled) { background: var(--purple); color: #fff; }
 .socks-card-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.socks-fav {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: color var(--t) var(--ease), transform var(--t) var(--ease);
+}
+.socks-fav:hover { color: var(--pink); transform: scale(1.08); }
+.socks-fav.on { color: var(--pink); }
 
 @media (max-width: 575px) {
   .socks-card-body { padding: 10px 12px 12px; }

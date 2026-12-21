@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom';
 import { getImageUrl } from 'services/config';
+import { FaHeart, FaRegHeart } from 'react-icons/fa';
+import { useAppDispatch, useAppSelector } from 'app/hooks';
+import { addFavorite, removeFavorite } from 'features/favorites/favSlice';
 import './SocksCard.css';
 
 const LOW_STOCK = 5;
@@ -48,6 +51,27 @@ export default function SocksCard({
   const outOfStock = stock !== undefined && stock !== null && stockNumber === 0;
   const lowStock = !outOfStock && stockNumber > 0 && stockNumber <= LOW_STOCK;
 
+  const dispatch = useAppDispatch();
+  const isFav = useAppSelector((state) =>
+    state.favorites.favoriteItems.some((item) => item.id === id)
+  );
+
+  const toggleFav = () => {
+    if (isFav) {
+      dispatch(removeFavorite(id));
+    } else {
+      dispatch(
+        addFavorite({
+          id,
+          name,
+          image: getImageUrl(image),
+          currentPrice: price,
+          addedAt: new Date().toISOString(),
+        })
+      );
+    }
+  };
+
   return (
     <div className={`d-flex ${colClassName}`}>
       <article
@@ -62,6 +86,19 @@ export default function SocksCard({
             )}
             {outOfStock && <span className="socks-badge socks-badge-out">Out of stock</span>}
             {lowStock && <span className="socks-badge socks-badge-low">Only {stockNumber} left</span>}
+            <button
+              type="button"
+              className={`socks-fav ${isFav ? 'on' : ''}`}
+              onClick={(e) => {
+                e.preventDefault(); // عشان الكارت كله لينك
+                e.stopPropagation();
+                toggleFav();
+              }}
+              aria-label={isFav ? `Remove ${name} from favorites` : `Add ${name} to favorites`}
+              aria-pressed={isFav}
+            >
+              {isFav ? <FaHeart /> : <FaRegHeart />}
+            </button>
           </div>
 
           <div className="socks-card-body">
