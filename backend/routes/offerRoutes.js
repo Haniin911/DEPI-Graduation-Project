@@ -5,7 +5,7 @@ const offerController = require('../controllers/offerController');
 // انسخي الـ require دول بنفس الأسماء والمسارات من ملف productRoutes عندك.
 // اللي تحت أسماء مفترضة مني.
 const upload = require('../middlewares/uploads');
-const { protect, adminOnly } = require('../middlewares/auth');
+const { protect, adminOnly } = require('../middlewares/authMiddleware');
 
 // العرض متاح للكل
 router.get('/offers', offerController.getAllOffers);
