@@ -6,7 +6,8 @@
 
 > Built as a graduation project for the DEPI program.
 
-<img width="52" height="472" alt="depi-graduation-project-4y4h vercel app_(Nest Hub Max) (1)" src="https://github.com/user-attachments/assets/c50d418d-46c2-48a0-b156-60d4e2181db5" />
+<img width="1879" height="841" alt="image" src="https://github.com/user-attachments/assets/98b9d6d1-0e2b-493c-9e82-99ed57f28d48" />
+
 <img width="1879" height="840" alt="image" src="https://github.com/user-attachments/assets/2d50252a-14d6-4ff1-b71f-60cc30dbabca" />
 
 <img width="1881" height="840" alt="image" src="https://github.com/user-attachments/assets/793f1155-c4af-4974-bf9f-7031d0c60fb0" />
