@@ -1,163 +1,246 @@
-# Donicci - Sock Selling Website
+# Donicci
 
-Welcome to **Donicci**, a stylish online store for all your sock needs! This project is built using React for the frontend and Node.js for the backend, with HTML and Bootstrap 5 for the design.
+**A calm, colorful online store for socks.** Donicci is a full-stack e-commerce web app: customers browse categories, save favorites, build a cart and place cash-on-delivery orders, while admins manage products, categories, offers, orders and sales from a dedicated dashboard.
 
-![image](https://github.com/user-attachments/assets/3133a0d4-7de9-4679-96d9-e271a1c39f05)
+**Live demo:** [depi-graduation-project-bay.vercel.app](https://depi-graduation-project-bay.vercel.app)
+
+> Built as a graduation project for the DEPI program.
+
+<img width="52" height="472" alt="depi-graduation-project-4y4h vercel app_(Nest Hub Max) (1)" src="https://github.com/user-attachments/assets/c50d418d-46c2-48a0-b156-60d4e2181db5" />
+<img width="1879" height="840" alt="image" src="https://github.com/user-attachments/assets/2d50252a-14d6-4ff1-b71f-60cc30dbabca" />
+
+<img width="1881" height="840" alt="image" src="https://github.com/user-attachments/assets/793f1155-c4af-4974-bf9f-7031d0c60fb0" />
 
 
-## Table of Contents
-1. [Project Description](#project-description)
-2. [Features](#features)
-3. [Technologies Used](#technologies-used)
-4. [Installation](#installation)
-5. [Backend Setup](#backend-setup)
-6. [Frontend Setup](#frontend-setup)
-7. [Usage](#usage)
-8. [Project Structure](#project-structure)
-9. [Contributing](#contributing)
-10. [License](#license)
 
-## Project Description
 
-Donicci is an e-commerce platform that focuses on selling a variety of stylish and comfortable socks. Users can browse products, add them to their cart, and make purchases seamlessly.
+---
+
+## Table of contents
+
+1. [Features](#features)
+2. [Tech stack](#tech-stack)
+3. [Project structure](#project-structure)
+4. [Getting started](#getting-started)
+5. [Environment variables](#environment-variables)
+6. [Main API endpoints](#main-api-endpoints)
+7. [Design notes](#design-notes)
+8. [Deployment](#deployment)
+9. [Roadmap](#roadmap)
+10. [Author](#author)
+
+---
 
 ## Features
 
-1. **User Authentication**
-   - Secure login and registration for customers using JWT (JSON Web Tokens).
-   - Password encryption for user data protection.
+### For customers
+- **Dynamic shop menu:** categories are loaded from the database, so any category an admin creates appears in the navigation and on the home page automatically.
+- **Product browsing:** category pages with sorting by price, product cards with discount badges and low-stock / out-of-stock indicators.
+- **Product details:** image, price and old price, rating, description, related products and a star-rating form.
+- **Favorites:** save products with a heart button (on cards and on the product page). Favorites persist in the browser.
+- **Shopping cart:** a slide-in cart modal with quantity controls, subtotal, shipping and total. Shipping is free above a threshold.
+- **Checkout:** cash on delivery, with the form pre-filled from the customer's account and phone-number validation.
+- **Account area:** dashboard, order history (with the option to delete an order until it is confirmed), shipping details and password change with a live requirements checklist.
+- **Offers page:** special deals managed by the admin.
+- **Authentication:** register and login with JWT, protected routes, and automatic logout on an expired session.
+- **Responsive and accessible:** mobile-first layout, keyboard-friendly controls, ARIA labels and reduced-motion support.
 
-2. **Product Catalog**
-   - Browse a wide range of socks categorized by style, color, size, and price.
-   - Detailed product descriptions, images, and user reviews to help customers make informed decisions.
+### For admins
+- **Orders:** review pending orders and confirm them.
+- **Sales:** revenue, number of confirmed orders and average order value.
+- **Products:** add, edit and delete products with image upload, stock and pricing.
+- **Categories:** create, rename and delete categories (IDs are assigned automatically).
+- **Offers:** create, edit and delete offers with images.
+- **Users:** searchable list of registered users.
 
-3. **Shopping Cart**
-   - Add or remove items to the shopping cart with ease.
-   - View cart details, including item quantities, prices, and a summary of the total cost.
+---
 
-4. **Order Management**
-   - Seamless checkout process with order summary and payment options.
-   - Track order status from processing to shipment and delivery.
+## Tech stack
 
-5. **Search and Filters**
-   - Advanced search functionality to quickly find products based on keywords.
-   - Filter products by categories, price range, ratings, and availability.
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, TypeScript, Create React App, React Router 6 |
+| State | Redux Toolkit (auth, cart, favorites, categories) |
+| UI | Bootstrap 5, React-Bootstrap, custom CSS design tokens, React Icons |
+| HTTP | Axios with request/response interceptors (token injection, 401 handling) |
+| Feedback | SweetAlert2 (toasts and delete confirmations) |
+| Backend | Node.js, Express |
+| Database | MongoDB Atlas with Mongoose |
+| Auth | JWT, bcrypt password hashing |
+| Uploads | Multer (Cloudinary configuration included) |
+| Hosting | Vercel (frontend) |
 
-6. **Discounts and Offers**
-   - Special discounts and promotional offers available for various products.
-   - Display of ongoing sales events and exclusive deals to encourage purchases.
+---
 
-7. **Customer Reviews and Ratings**
-   - Users can leave reviews and ratings for products they have purchased.
-   - Average ratings displayed on the product page to help guide customer decisions.
+## Project structure
 
-8. **Responsive Design**
-   - Mobile-friendly design using Bootstrap 5 for optimal viewing on all devices.
-   - Easy navigation with a clean and modern UI.
+```
+.
+├── backend/
+│   ├── config/          # database and Cloudinary configuration
+│   ├── controllers/     # request handlers
+│   ├── middleware/      # authentication, uploads, error handling
+│   ├── models/          # Mongoose schemas (User, Product, Category, Order, Offer, ...)
+│   ├── routes/          # Express routers
+│   └── uploads/         # local uploads (development only)
+│
+├── public/
+├── src/
+│   ├── app/             # App, store, typed Redux hooks
+│   ├── assets/          # images
+│   ├── components/
+│   │   ├── common/      # SocksCard, ProtectedRoute
+│   │   └── layout/      # Header, Footer, AccountSidebar
+│   ├── features/        # Redux slices: auth, cart, favorites, categories
+│   ├── Pages/           # Home, CategoryPage, ProductDetails, Offers, Contact,
+│   │                    # Login, Register, OrderedForm, Account*, admin/
+│   ├── services/        # axios setup and API config
+│   ├── styles/          # theme.css (design tokens), shared auth/account/admin CSS
+│   ├── types/           # shared TypeScript interfaces
+│   ├── utils/           # helpers (formatting, toasts, list extraction)
+│   └── index.tsx
+├── tsconfig.json
+├── vercel.json          # SPA rewrites for client-side routing
+└── package.json
+```
 
-9. **Secure Payment Integration**
-   - Integration with payment gateways for secure online transactions.
-   - Multiple payment methods supported (credit/debit cards, PayPal, etc.).
+---
 
-10. **Admin Dashboard**
-   - Admin functionality to manage products, orders, users, and reviews.
-   - Ability to update stock information, add new products, and process orders.
-
-## Technologies Used
-
-- **Frontend:** React, HTML, Bootstrap 5
-- **Backend:** Node.js, Express.js
-- **Database:** MongoDB Atlas
-- **Authentication:** JWT (JSON Web Tokens)
-- **Libraries and Middleware:**
-  - `express`
-  - `mongoose`
-  - `cors`
-  - `dotenv`
-  - Custom routes: `userRoutes`, `productRoutes`, `categoryRoutes`, `orderRoutes`, `reviewRoutes`, `cartRoutes`, `offerRoutes`, `saleRouter`
-  - Middleware: `authenticateToken`, `notFoundHandler`, `errorHandler`
-
-
-## Installation
+## Getting started
 
 ### Prerequisites
+- Node.js 18 or newer
+- npm
+- A MongoDB Atlas cluster (or a local MongoDB instance)
 
-Make sure you have the following installed:
-- Node.js and npm
-- Git
+### 1. Clone the repository
 
-### Backend Setup
-
-1. **Create a `.env` file** in the backend directory:
-   This file stores the environment variables for the application. It is listed in `.gitignore` and must never be committed.
-
-2. **Add your environment variables** to the `.env` file:
-
-   ```env
-   MONGODB_URI=<your-mongodb-connection-string>
-   JWT_SECRET=<your-long-random-secret>
-   PORT=3000
-   ```
-
-   - `MONGODB_URI`: Your MongoDB Atlas connection string (username and password included).
-   - `JWT_SECRET`: A long random string used to sign tokens.
-   - `PORT`: The port the backend runs on (e.g., 3000).
-
-**Important:** Keep the `.env` file private and never commit it to version control.
-
-### Frontend Setup
-
-1. Navigate to the frontend directory:
-   ```bash
-   cd ../frontend
-   ```
-
-2. Install the frontend dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Start the React development server:
-   ```bash
-   npm start
-   ```
-
-## Usage
-
-Once the application is set up, you can navigate to the following endpoints:
-
-- **Home Page:** [http://localhost:3000](http://localhost:3000)
-- **Login:** Go to `/login` to authenticate.
-- **Products:** Browse available socks at `/products`.
-
-## Project Structure
-
-```
-/backend
-    ├── models
-    ├── routes
-    ├── controllers
-    ├── middlewares
-    ├── .env          (not committed)
-    ├── index.js
-    └── uploads
-
-/frontend
-    ├── src
-        ├── components
-        ├── pages
-        ├── Rtk
-        └── App.js
+```bash
+git clone https://github.com/Haniin911/DEPI-Graduation-Project.git
+cd DEPI-Graduation-Project
 ```
 
-## Contributing
+### 2. Run the backend
 
-We welcome contributions to Donicci! If you'd like to contribute, follow these steps:
-1. Fork the repository.
-2. Create a new branch (`git checkout -b feature-branch-name`).
-3. Commit your changes (`git commit -am 'Add some feature'`).
-4. Push to the branch (`git push origin feature-branch-name`).
-5. Create a new Pull Request.
+```bash
+cd backend
+npm install
+```
 
-## License
-This project does not currently have a license. If you're interested in using or contributing to this project, please contact the project owner.
+Create `backend/.env` (see [Environment variables](#environment-variables)), then:
+
+```bash
+npm start
+```
+
+The API runs on the port you set in `PORT` (the frontend defaults to `http://localhost:8080/api`).
+
+### 3. Run the frontend
+
+From the project root:
+
+```bash
+npm install
+npm start
+```
+
+The app opens at [http://localhost:3000](http://localhost:3000).
+
+### Useful scripts
+
+| Command | What it does |
+|---|---|
+| `npm start` | Start the frontend in development mode |
+| `npm run build` | Create a production build |
+| `npx tsc --noEmit` | Type-check the whole project |
+
+### Creating an admin
+
+New accounts are created with the `user` role. To make an admin, change that user's `role` to `admin` directly in the database (for example from MongoDB Atlas or Compass).
+
+---
+
+## Environment variables
+
+**Never commit `.env` files.** They are listed in `.gitignore`.
+
+### Frontend (`.env` in the project root)
+
+| Variable | Description | Example |
+|---|---|---|
+| `REACT_APP_API_URL` | Base URL of the backend (the app adds `/api` where needed, see `src/services/config`) | `http://localhost:8080` |
+
+### Backend (`backend/.env`)
+
+| Variable | Description |
+|---|---|
+| `MONGODB_URI` | MongoDB connection string |
+| `JWT_SECRET` | Long random string used to sign tokens |
+| `PORT` | Port the API listens on |
+| `CLOUDINARY_*` | Cloudinary credentials, if image uploads go through Cloudinary |
+
+Provide a `.env.example` with the variable names only, so others know what to set.
+
+---
+
+## Main API endpoints
+
+All routes are served under the `/api` prefix.
+
+| Resource | Endpoints |
+|---|---|
+| Auth | `POST /register`, `POST /login`, `GET /me` |
+| Products | `GET /products`, `GET /products/:id`, `GET /products/category/:categoryId`, plus admin create / update / delete |
+| Categories | `GET /categories`, plus admin create / update / delete |
+| Offers | `GET /offers`, plus admin create / update / delete |
+| Orders | `POST /orders`, `GET /orders` (own orders), `DELETE /orders/:id`, admin: `GET /ordersall`, `PUT /orders/:id`, `GET /orderSubmited` |
+| Reviews | `POST /reviews` |
+| Users | `GET /users` (admin), `PUT /users/:id`, `PUT /users/:id/password` |
+
+Protected routes expect an `Authorization: Bearer <token>` header. On the frontend this is added automatically by an Axios interceptor.
+
+---
+
+## Design notes
+
+The interface was redesigned around a few simple rules:
+
+- **Calm over busy:** a warm off-white background, generous spacing, thin borders instead of heavy shadows, and no gradients.
+- **Color from content:** soft pastel panels (pink, blue, yellow, mint, lilac) sit behind photos and cards, while text and buttons stay neutral with one purple accent.
+- **One typeface** (Outfit) and one consistent rhythm across pages.
+- **Gentle motion:** a single soft fade-in, subtle hover transitions, and `prefers-reduced-motion` respected.
+- **Design tokens** live in `src/styles/theme.css`, so colors, radius and timing can be changed in one place.
+
+---
+
+## Deployment
+
+**Frontend (Vercel)**
+- Framework preset: Create React App.
+- Set `REACT_APP_API_URL` to the deployed backend URL, then redeploy.
+- `vercel.json` rewrites all routes to `index.html`, so refreshing on a deep link such as `/category/3` works.
+
+**Backend**
+- Set `MONGODB_URI`, `JWT_SECRET` and the Cloudinary variables as environment variables on the host.
+- In MongoDB Atlas, allow the host's IP addresses under Network Access.
+- Restrict CORS to the frontend domain.
+- Serverless platforms do not keep files on disk, so uploaded images must be stored on Cloudinary rather than in `backend/uploads`.
+
+---
+
+## Roadmap
+
+- Online payment (card or wallet) alongside cash on delivery
+- Product search and richer filters (price range, availability)
+- Server-side favorites and cart sync across devices
+- Email notifications for order status changes
+- Automated tests for the Redux slices and API routes
+
+---
+
+## Author
+
+**Haneen Shaban**
+GitHub: [@Haniin911](https://github.com/Haniin911)
+
+This project does not currently have a license. If you would like to use or contribute to it, please contact the author.
