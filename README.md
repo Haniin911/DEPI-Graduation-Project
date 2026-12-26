@@ -2,7 +2,7 @@
 
 **A calm, colorful online store for socks.** Donicci is a full-stack e-commerce web app: customers browse categories, save favorites, build a cart and place cash-on-delivery orders, while admins manage products, categories, offers, orders and sales from a dedicated dashboard.
 
-**Live demo:** [depi-graduation-project-bay.vercel.app](https://depi-graduation-project-bay.vercel.app)
+**Live demo:** [depi-graduation-project-4y4h.vercel.app](https://depi-graduation-project-4y4h.vercel.app/)
 
 > Built as a graduation project for the DEPI program.
 
@@ -238,7 +238,9 @@ The interface was redesigned around a few simple rules:
 - Automated tests for the Redux slices and API routes
 
 ---
-
+## Demo access
+- Customer: demo@example.com / (password)
+- Admin: admin@donicci.com / admin123
 ## Author
 
 **Haneen Shaban**
